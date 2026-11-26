@@ -53,6 +53,11 @@ class HttpPracticaEvaluacionTest extends HttpPrueba {
         assertTrue(texto.contains("MODO PRÁCTICA · No cuenta en tus resultados"));
         assertTrue(texto.contains("data-conversacion=\"si\""));
         assertTrue(texto.contains("data-modo>Planta"));
+        for (String seccion : List.of("Jornada", "Trabajador", "Condiciones", "Observaciones"))
+            assertTrue(texto.contains("data-seccion=" + seccion));
+        for (String campo : List.of("tiempo_campo", "trabajador_genero", "trabajador_edad", "trabajador_antiguedad",
+                "escritorio", "pantalla", "pies", "apoyapies", "apoyabrazos", "regulable", "ninguna", "observaciones"))
+            assertTrue(texto.contains("name=\"" + campo + "\""));
         assertEquals(1, cantidad());
         assertEquals(7, Sql.<Integer>uno(con,
                 "SELECT COUNT(*) FROM bitacora WHERE id_cuenta=? AND fecha_hora=? AND detalle" + " LIKE ?",

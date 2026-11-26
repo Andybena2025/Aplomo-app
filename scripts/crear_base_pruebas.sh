@@ -10,6 +10,6 @@ done
 [ -z "$MYSQL" ] && { echo "Falta MySQL."; exit 1; }
 echo "Contraseña del usuario root de MySQL (Enter si no tiene):"
 read -r -s CLAVE; echo ""; export MYSQL_PWD="$CLAVE"
-sed 's/rula_ergonomia/rula_ergonomia_pruebas/g' docs/base_de_datos/Script_MySQL_RULA.sql | "$MYSQL" -u root
+sed 's/rula_ergonomia/rula_ergonomia_pruebas/g' docs/base_de_datos/Script_MySQL_RULA.sql | "$MYSQL" --default-character-set=utf8mb4 -u root
 unset MYSQL_PWD CLAVE
 echo "✓ Base rula_ergonomia_pruebas lista. Ahora:  ./mvnw test"

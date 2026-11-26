@@ -30,19 +30,20 @@ fi
 echo "Contraseña del usuario root de MySQL (si nunca le pusiste una, solo presiona Enter):"
 read -r -s CLAVE_ROOT; echo ""
 export MYSQL_PWD="$CLAVE_ROOT"
-if ! "$MYSQL" -u root -e "SELECT 1" >/dev/null 2>&1; then
+if ! "$MYSQL" --default-character-set=utf8mb4 -u root -e "SELECT 1" >/dev/null 2>&1; then
   echo "No pude entrar a MySQL con esa contraseña, o MySQL está apagado."
   echo "En Mac enciéndelo con:  brew services start mysql"; exit 1
 fi
-if [ -z "$("$MYSQL" -u root -N -e "SHOW DATABASES LIKE 'rula_ergonomia'")" ]; then
+if [ -z "$("$MYSQL" --default-character-set=utf8mb4 -u root -N -e "SHOW DATABASES LIKE 'rula_ergonomia'")" ]; then
   echo "→ Creando la base rula_ergonomia (primera vez)..."
-  "$MYSQL" -u root < docs/base_de_datos/Script_MySQL_RULA.sql
+  "$MYSQL" --default-character-set=utf8mb4 -u root < docs/base_de_datos/Script_MySQL_RULA.sql
   echo "✓ Base creada con las tablas RULA y la cuenta del Administrador."
 else
   echo "✓ La base rula_ergonomia ya existe: no la toco."
 fi
+MYSQL="$MYSQL" bash scripts/reparar_texto_paso42.sh
 # Reglas de sugerencias: el archivo no duplica ni borra nada, se puede correr siempre.
-"$MYSQL" -u root rula_ergonomia < docs/base_de_datos/datos_sugerencias.sql
+"$MYSQL" --default-character-set=utf8mb4 -u root rula_ergonomia < docs/base_de_datos/datos_sugerencias.sql
 unset MYSQL_PWD CLAVE_ROOT
 
 # 3. Arrancar

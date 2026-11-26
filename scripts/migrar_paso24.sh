@@ -12,6 +12,6 @@ trap 'unset MYSQL_PWD db_clave' EXIT
 umask 077
 mkdir -p config/respaldos
 respaldo="config/respaldos/antes_paso24_$(date +%Y%m%d_%H%M%S).sql"
-mysqldump -u "$db_admin" --single-transaction --set-gtid-purged=OFF rula_ergonomia > "$respaldo"
-mysql -u "$db_admin" rula_ergonomia < docs/base_de_datos/migracion_paso24.sql
+mysqldump --default-character-set=utf8mb4 -u "$db_admin" --single-transaction --set-gtid-purged=OFF rula_ergonomia > "$respaldo"
+mysql --default-character-set=utf8mb4 -u "$db_admin" rula_ergonomia < docs/base_de_datos/migracion_paso24.sql
 echo "Base actualizada. Respaldo privado: $respaldo"

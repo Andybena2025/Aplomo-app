@@ -1,6 +1,46 @@
 /* Paso 15-D: permiso, puesto, dos posturas completas y un único resultado. */
 (() => {
  const form=document.querySelector('form[data-conversacion]');if(!form)return;
+ const secciones=[...form.querySelectorAll('[data-seccion]')];
+ const indicePuesto=form.querySelector('[data-indice-puesto]');
+ function abrirSeccion(indice){
+  secciones.forEach((seccion,i)=>{
+   seccion.hidden=i!==indice;
+   indicePuesto.children[i].setAttribute('aria-current',String(i===indice));
+  });
+ }
+ function resumenSecciones(){
+  if(!secciones.length)return;
+  const horas=form.querySelector('[data-respuesta="tiempo_campo"][aria-pressed=true]');
+  const persona=[...secciones[1].querySelectorAll('[aria-pressed=true]')].map(b=>b.textContent);
+  if(form.elements.trabajador_edad.value)persona.push(form.elements.trabajador_edad.value+' años');
+  const marcadas=secciones[2].querySelectorAll('input:checked').length;
+  const valores=[horas?.textContent,persona.join(' · '),form.elements.ninguna.checked?'Ninguna':marcadas?marcadas+' marcadas':'',form.elements.observaciones.value.trim()];
+  valores.forEach((v,i)=>{
+   const boton=indicePuesto.children[i];
+   boton.querySelector('b').textContent=v?'✓':String(i+1);
+   boton.classList.toggle("respondida",Boolean(v));
+   boton.querySelector('small').textContent=v||['Elige la jornada','Opcional','Elige al menos una','Opcional'][i];
+  });
+ }
+ if(indicePuesto){
+  secciones.forEach((seccion,i)=>{
+   const boton=document.createElement('button');
+   boton.type='button';boton.innerHTML='<b></b><span></span><small></small>';
+   boton.querySelector('span').textContent=seccion.dataset.seccion;
+   boton.onclick=()=>abrirSeccion(i);indicePuesto.append(boton);
+   const pie=document.createElement('footer');pie.textContent='Sección '+(i+1)+' de 4';
+   if(i<3){
+    const siguiente=document.createElement('button');siguiente.type='button';siguiente.className='btn';
+    siguiente.textContent='Siguiente: '+secciones[i+1].dataset.seccion+' ›';
+    siguiente.onclick=()=>{abrirSeccion(i+1);indicePuesto.children[i+1].focus();};pie.append(siguiente);
+   }
+   seccion.append(pie);
+  });
+  indicePuesto.hidden=false;abrirSeccion(0);resumenSecciones();
+  form.addEventListener('alineo:presentacion',resumenSecciones);
+ }
+
  const $=s=>form.querySelector(s),$$=s=>[...form.querySelectorAll(s)],valor=n=>form.elements[n]?.value||'';
  const reglas=window.AplomoPosturasCampo,angulos=['BRAZO','ANTEBRAZO','CUELLO','TRONCO'],cargas={carga_campo:'CELULAR',actividad_campo:'NINGUNA',tirones_campo:'no'};
  const existente=Number(form.dataset.continuar||0),respuestas=new Map();let posturas=existente?[{...reglas.plan()[0],criterio:form.dataset.criterio,titulo:'Análisis adicional'}]:reglas.plan();
@@ -28,7 +68,7 @@
  function desplegar(n){abierta=n;$$('[data-pregunta]').forEach(q=>{const si=q.dataset.pregunta===n;q.querySelector('.campo-lista').hidden=!si;q.querySelector('[data-abrir]').setAttribute('aria-expanded',String(si));});}
  function pendiente(){const q=n=>({texto:$('[data-pregunta="'+n+'"] em')?.textContent.replace(/[“”]/g,'')||n,selector:'[data-pregunta="'+n+'"]'});if(paso===1){if(!valor('puesto'))return {texto:'puesto de trabajo',selector:'[name="puesto"]'};if(!form.elements.acepta.checked)return {texto:'consentimiento informado por escrito',selector:'[name="acepta"]'};if(!valor('registro'))return q('registro');}if(paso===2){if(!valor('tiempo_campo'))return q('tiempo_campo');if(!valor('condiciones_respondidas'))return {texto:'condiciones del puesto',selector:'.campo-condiciones'};if(valor('observaciones').length>255)return {texto:'observaciones: máximo 255 caracteres',selector:'[name="observaciones"]'};}if(paso===3){const d=actual();if(!d?.foto.ancho)return {texto:'foto de perfil',selector:'[data-subir-perfil]'};if(reglas.mismoLado(tareas,modoLado))return {texto:'foto del otro brazo o seguir solo con este brazo',selector:'[data-mismo-lado]'};if(d.estado.guiaManual?.activa)return {texto:window.AplomoMarcadoManual.TEXTOS[d.estado.guiaManual.paso],selector:'[data-guia-manual]'};if(d.estado.revisionFoto?.bloquea&&!d.estado.fotoAceptada)return {texto:'revisar la foto de perfil',selector:'[data-error-evaluacion]'};for(const k of angulos)if(!valor('rango_'+k))return q('rango_'+k);if(!valor('muneca_campo'))return {texto:'posición de la muñeca',selector:'.campo-muneca'};}const vacia=preguntas().find(q=>!valor(q.dataset.pregunta));return vacia?q(vacia.dataset.pregunta):null;}
  const faltante=()=>pendiente()?.texto||'';
- function mostrarFalta(){if(ocupada)return;const p=pendiente();if(!p)return;const el=$(p.selector);if(!el)return;el.classList.add('campo-falta');el.setAttribute('aria-invalid','true');let mensaje=el.querySelector?.('[data-error-opcion]');if(!mensaje){mensaje=document.createElement('p');mensaje.dataset.errorOpcion='';mensaje.className='alerta';mensaje.setAttribute('role','alert');mensaje.textContent='⚠ Elige una opción para seguir.';(el.matches('input,select')?el.parentElement:el).append(mensaje);}el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});const foco=el.matches('input,select,button')?el:el.querySelector('button,input,select');foco?.focus({preventScroll:true});$('[data-falta]').textContent='Falta 1 respuesta';}
+ function mostrarFalta(){if(ocupada)return;const p=pendiente();if(!p)return;const el=$(p.selector);if(!el)return;const grupo=el.closest('[data-seccion]');if(grupo)abrirSeccion(secciones.indexOf(grupo));el.classList.add('campo-falta');el.setAttribute('aria-invalid','true');let mensaje=el.querySelector?.('[data-error-opcion]');if(!mensaje){mensaje=document.createElement('p');mensaje.dataset.errorOpcion='';mensaje.className='alerta';mensaje.setAttribute('role','alert');mensaje.textContent='⚠ Elige una opción para seguir.';(el.matches('input,select')?el.parentElement:el).append(mensaje);}el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});const foco=el.matches('input,select,button')?el:el.querySelector('button:not([hidden]),input:not([type=hidden]),select');foco?.focus({preventScroll:true});$('[data-falta]').textContent='Falta 1 respuesta';}
  function dibujarPreguntas(abrirSiguiente=false){$$('.campo-falta').forEach(el=>{const n=el.dataset.pregunta;if(n&&valor(n)||el.matches('input')&&(el.type==='checkbox'?el.checked:el.value)){el.classList.remove('campo-falta');el.removeAttribute('aria-invalid');(el.querySelector?.('[data-error-opcion]')||el.parentElement.querySelector('[data-error-opcion]'))?.remove();}});const qs=preguntas();qs.forEach(q=>q.hidden=false);if(abrirSiguiente){const q=qs.find(q=>!valor(q.dataset.pregunta));desplegar(q?.dataset.pregunta||null);}if(paso===1||paso===2)qs.forEach(q=>{q.querySelector('.campo-lista').hidden=false;q.querySelector('[data-abrir]').hidden=true;});const falta=faltante(),seguir=$('[data-siguiente]'),estado=reglas.estadoSeguir(falta,ocupada,paso),zona=$('[data-seguir-zona]');seguir.hidden=false;seguir.disabled=ocupada;seguir.textContent=estado.texto;seguir.style.pointerEvents='';zona.tabIndex=-1;zona.setAttribute('role','group');zona.setAttribute('aria-label',falta?'Seguir. Falta responder: '+falta:estado.texto);zona.removeAttribute('aria-disabled');$('[data-falta]').textContent=ocupada?'Un momento…':$('.campo-falta')?'Falta 1 respuesta':'';$('[data-atras-evaluacion]').disabled=ocupada||posturas.some(p=>p.guardada);for(const b of $$('[data-guardar-volver],[data-agregar-postura]')){b.hidden=b.hasAttribute('data-guardar-volver')||paso!==5||(b.hasAttribute('data-agregar-postura')&&!conFotos());b.disabled=ocupada;}form.dispatchEvent(new CustomEvent('alineo:presentacion',{detail:{paso,ocupada,indice,foto:actual()?.foto,manual:!!actual()?.estado.guiaManual?.activa,errorFoto}}));}
  function mostrar(n){paso=n;const fase=existente?(n===5?2:1):n===3?indice+3:n;maximo=Math.max(maximo,fase);$$('[data-paso]').forEach(s=>s.hidden=Number(s.dataset.paso)!==n);$('[data-titulo-fijo]').textContent=n===3?posturas[indice].titulo:$('[data-paso="'+n+'"] h2').textContent;$('#pasoActual').textContent='Paso '+fase+' de '+(existente?2:5);$('progress').value=maximo;$$('[data-etapa]').forEach(e=>{if(Number(e.dataset.etapa)===fase)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current');e.classList.toggle('hecho',Number(e.dataset.etapa)<fase);});$('[data-lado-titulo]').textContent=n===3?'Lado '+(lado==='DERECHO'?'derecho':'izquierdo'):'';
   if(n===3){const principal=actual()?.foto;$('[data-foto-revision]').hidden=!principal;$('[data-medidas-compactas]').hidden=!principal?.ancho;$('[data-subir-perfil]').hidden=!!principal;$('[data-muestra-perfil]').hidden=!!principal;$('[data-foto-controles]').hidden=!principal;$('[data-perfil-otro]').hidden=!(perfilOtro&&modoLado==='AMBOS');}
@@ -80,6 +120,7 @@
  $$('[data-contexto-campo]').forEach(b=>b.onclick=()=>{
   const n=b.dataset.contextoCampo,v=b.dataset.contextoValor;form.elements[n].value=valor(n)===v?'':v;
   $$('[data-contexto-campo="'+n+'"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.contextoValor===valor(n))));
+  resumenSecciones();
  });
  let temporizador;
  form.addEventListener('aplomo:analisis',()=>{const d=actual();if(!d)return;lado=d.estado.lado;contexto();clearTimeout(temporizador);temporizador=setTimeout(()=>{leyendo=medir().catch(e=>aviso(e.message));},80);});

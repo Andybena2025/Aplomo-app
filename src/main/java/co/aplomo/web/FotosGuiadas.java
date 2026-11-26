@@ -73,7 +73,7 @@ final class FotosGuiadas {
                     .append(camara(conFotos)).append(conversacion ? "</button>" : "</label>");
         }
         return html.append("</div><p class=\"permiso-nota\"><span aria-hidden=\"true\">ⓘ</span> " +
-                "Guardamos los datos del puesto, sin fotos ni puntaje.</p></div>").toString();
+                "Si no permite fotos, guardamos los datos del puesto, sin fotos ni puntaje.</p></div>").toString();
     }
 
     /** RF-016: iconos de línea decorativos, acompañados por texto. */

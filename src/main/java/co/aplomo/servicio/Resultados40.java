@@ -108,6 +108,7 @@ public final class Resultados40 {
         var segmentos = (List<Map<String, Object>>) datos.get("segmentos");
         for (var segmento : segmentos) {
             String clave = segmento.get("clave").toString();
+
             var acciones = sugerencias.stream().map(SugerenciaDao.Ficha::sugerencia)
                 .filter(s -> s.origen().equals("SISTEMA") && (s.regla() == null ?
                     s.titulo().equals("Plan · " + PlanAtencion40.METAS.get(clave).nombre()) ||
@@ -116,6 +117,7 @@ public final class Resultados40 {
                     reglas.stream().anyMatch(r -> r.id() == s.regla() && r.segmento().equals(clave))))
                 .map(s -> Map.<String, Object>of("id", s.id(), "estado", s.estado(), "texto", s.descripcion()))
                 .toList();
+            acciones = PlanAtencion40.sinRepetir(acciones, a -> a.get("texto").toString());
             segmento.put("acciones", acciones);
             if (!acciones.isEmpty()) segmento.put("cambio", acciones.stream().map(a -> a.get("texto").toString())
                     .collect(java.util.stream.Collectors.joining(" ")));

@@ -110,8 +110,9 @@ public final class PlanAtencion40 {
         fila.put("peso", (double) puntos / meta.maximo()); fila.put("color", color(c, k));
         fila.put("meta", meta.rango()); fila.put("medido", medido(c, k));
         var aplicables = reglas.stream().filter(r -> r.segmento().equals(k)).toList();
-        fila.put("cambio", aplicables.isEmpty() ? meta.cambio() : aplicables.stream().map(Regla::texto)
-                .collect(java.util.stream.Collectors.joining(" ")));
+        var textos = sinRepetir(aplicables.stream().map(Regla::texto).toList(), texto -> texto);
+        fila.put("cambios", textos);
+        fila.put("cambio", textos.isEmpty() ? meta.cambio() : String.join(" ", textos));
         fila.put("reglas", aplicables.stream().map(Regla::id).toList());
         fila.put("acciones", List.of());
         return fila;
@@ -139,5 +140,12 @@ public final class PlanAtencion40 {
         };
         return texto + ajustes.stream().filter(s -> !s.isEmpty()).map(s -> " · " + s)
                 .collect(java.util.stream.Collectors.joining());
+    }
+
+    /** RF-023: conserva el orden y la primera acción, incluidos su identificador y estado. */
+    static <T> List<T> sinRepetir(List<T> acciones, java.util.function.Function<T, String> texto) {
+        var vistos = new java.util.HashSet<String>();
+        return acciones.stream().filter(a -> vistos.add(texto.apply(a).strip().replaceAll("(?U)\\s+", " ")
+                .toLowerCase(java.util.Locale.ROOT))).toList();
     }
 }
