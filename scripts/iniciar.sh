@@ -41,6 +41,7 @@ if [ -z "$("$MYSQL" --default-character-set=utf8mb4 -u root -N -e "SHOW DATABASE
 else
   echo "✓ La base rula_ergonomia ya existe: no la toco."
 fi
+MYSQL="$MYSQL" bash scripts/migrar_paso43.sh
 MYSQL="$MYSQL" bash scripts/reparar_texto_paso42.sh
 # Reglas de sugerencias: el archivo no duplica ni borra nada, se puede correr siempre.
 "$MYSQL" --default-character-set=utf8mb4 -u root rula_ergonomia < docs/base_de_datos/datos_sugerencias.sql

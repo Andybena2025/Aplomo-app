@@ -219,7 +219,7 @@ public final class PaginasCalificaciones {
                     .append(" · ").append(escapar(empresa4.salon())).append("</h4><p><b>Postura:</b> ")
                     .append(escapar(empresa4.postura())).append("</p><p><b>Motivo de elección:</b> ")
                     .append(escapar(empresa4.motivo())).append("</p><p>").append(escapar(empresa4.condiciones()))
-                    .append("</p>")
+                    .append("</p>").append(PaginasEvaluacion.notasEvaluador(empresa4.notasPreguntas()))
                     .append(empresa4.riesgo() == null ? "<p>Sin análisis guardado; no se asigna riesgo.</p>" :
                             "<p>" + riesgo(empresa4.puntaje(), empresa4.riesgo()) + " · " +
                                     escapar(empresa4.riesgo().accion()) + "</p>").append("</div>");

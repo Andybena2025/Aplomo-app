@@ -58,7 +58,8 @@ public final class CalificacionesDao {
     public List<PorSede<PuestoResumen>> puestos(Connection conexion, int empresa) throws SQLException {
         String sql = "SELECT p.id_puesto,p.numero,p.descripcion,l.nombre salon,s.id_sede,ar.nombre" +
                 " area,ca.nombre cargo,ca.tipo tipo_cargo," +
-                "e.id_evaluacion,e.id_visita,e.postura,e.motivo,e.fecha,cp.id_evaluacion cond" + "iciones_id,cp.*," +
+                "e.notas_preguntas,e.id_evaluacion,e.id_visita,e.postura,e.motivo,e.fecha," +
+                "cp.id_evaluacion cond" + "iciones_id,cp.*," +
                 "(SELECT MAX(a.puntaje_final) FROM fotografia f JOIN analisis_rula a USING(id" +
                 "_foto) WHERE f.id_evaluacion=e.id_evaluacion) puntaje" +
                 " FROM evaluacion e JOIN visita v ON v.id_visita=e.id_visita" + LUGAR +
@@ -73,7 +74,7 @@ public final class CalificacionesDao {
                         fila.getInt("numero"), fila.getString("salon"), fila.getString("area"), fila.getString("cargo"),
                         fila.getString("tipo_cargo"), fila.getString("descripcion"), fila.getString("postura"),
                         fila.getString("motivo"), condiciones(fila), fila.getDate("fecha").toLocalDate(),
-                        Sql.enteroOpcional(fila, "puntaje"), null)), empresa);
+                        Sql.enteroOpcional(fila, "puntaje"), null, fila.getString("notas_preguntas"))), empresa);
     }
 
     /**

@@ -179,7 +179,8 @@ public final class EvaluacionesWeb {
                     si(parametros2, "escritorio"), si(parametros2, "pantalla"), si(parametros2, "pies"),
                     si(parametros2, "apoyapies"), si(parametros2, "apoyabrazos"), si(parametros2, "regulable"),
                     parametros2.get("observaciones"), si(parametros2, "acepta"),
-                    registro.equals("SIN_REGISTRO_FOTOGRAFICO"), co.aplomo.modelo.Trabajador.leer(parametros2));
+                    registro.equals("SIN_REGISTRO_FOTOGRAFICO"), co.aplomo.modelo.Trabajador.leer(parametros2),
+                    parametros2.get("notas_preguntas"));
             List<Fotos.Entrada> fotos = new ArrayList<>();
             for (var elemento2 : partes)
                 if (elemento2.archivo() != null && !(elemento2.archivo().isEmpty() && elemento2.bytes().length == 0))

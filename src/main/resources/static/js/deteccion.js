@@ -103,7 +103,7 @@
     const cab={x:clamp((oreja.x+(CORONILLA.arriba*px+CORONILLA.atras*ux)*n)/w,0,1),y:clamp((oreja.y+(CORONILLA.arriba*py+CORONILLA.atras*uy)*n)/h,0,1)};
     const nud={x:clamp((L[I.n].x+L[I.p].x)/2,0,1),y:clamp((L[I.n].y+L[I.p].y)/2,0,1)};
     const raw=L.map(q=>({x:+q.x.toFixed(4),y:+q.y.toFixed(4),v:+(q.visibility||0).toFixed(2)}));
-    return {L:{cadera:P(I.c),hombro:P(I.h),codo:P(I.co),muneca:P(I.m),nudillos:nud,cabeza:cab},mira:nariz.x>oreja.x?'Derecho':'Izquierdo',raw,piesSinApoyo:opciones.perfil?sugerirPiesSinApoyo(L,{contexto:opciones.contexto||''}):null,revisionPerfil:opciones.perfil?revisarPerfil(L,im.naturalWidth,im.naturalHeight):null};
+    return {L:{cadera:P(I.c),hombro:P(I.h),codo:P(I.co),muneca:P(I.m),nudillos:nud,cabeza:cab},mira:v(0)>.5&&v(I.o)>.5&&nariz.x!==oreja.x?(nariz.x>oreja.x?'Derecho':'Izquierdo'):null,raw,piesSinApoyo:opciones.perfil?sugerirPiesSinApoyo(L,{contexto:opciones.contexto||''}):null,revisionPerfil:opciones.perfil?revisarPerfil(L,im.naturalWidth,im.naturalHeight):null};
   }
   function detectarPuntos(src,opciones={}){
     const turno=generacion;

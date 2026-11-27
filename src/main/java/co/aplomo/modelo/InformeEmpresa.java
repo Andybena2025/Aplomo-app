@@ -36,7 +36,7 @@ public record InformeEmpresa(Empresa empresa, LocalDateTime generado, List<SedeR
      */
     public record PuestoResumen(int id, int evaluacion, int visita, int numero, String salon, String area, String cargo,
                                 String tipoCargo, String descripcion, String postura, String motivo, String condiciones,
-                                LocalDate fecha, Integer puntaje, Riesgo riesgo) {
+                                LocalDate fecha, Integer puntaje, Riesgo riesgo, String notasPreguntas) {
     }
 
     /**

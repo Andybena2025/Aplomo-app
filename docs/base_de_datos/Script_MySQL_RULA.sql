@@ -251,6 +251,7 @@ CREATE TABLE evaluacion (
   minutos_jornada SMALLINT NOT NULL COMMENT 'Minutos por jornada en esa postura (1 a 720).',
   trabajador_genero ENUM('FEMENINO','MASCULINO','OTRO','NO_DICE') NULL,
   trabajador_edad TINYINT NULL,
+  notas_preguntas TEXT NULL COMMENT 'Notas libres del evaluador por pregunta (RNF-007).',
   trabajador_antiguedad ENUM('MENOS_1','DE_1_A_5','DE_6_A_10','MAS_10') NULL,
   metodologia ENUM('RULA') NOT NULL DEFAULT 'RULA' COMMENT 'Metodología usada.',
   persona_acepto BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Casilla «A la persona se le explicó el estudio y aceptó las fotos».',

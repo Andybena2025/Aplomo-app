@@ -34,12 +34,14 @@
   const centros={CUELLO:[80,54,12,12],TRONCO:[80,112,26,42],BRAZO:[117,96,11,24],ANTEBRAZO:[122,146,9,18],MUNECA:[126,178,9,12],PIERNAS:[95,232,13,55]};
   let defs='',zonas='';
   Object.entries(centros).forEach(([k,[x,y,rx,ry]])=>{
-   const id=pref+'-'+k;
-   defs+=`<radialGradient id="${id}"><stop stop-color="var(--marca)" stop-opacity=".85"/><stop offset="1" stop-color="var(--marca)" stop-opacity="0"/></radialGradient>`;
+   const parte=segmentos.find(s=>s.clave===k);
+   if(!['VERDE','AMARILLO','ROJO'].includes(parte?.color))return;
+   const tono='var(--riesgo-'+parte.color.toLowerCase()+'-vivo)',id=pref+'-'+k;
+   defs+=`<radialGradient id="${id}"><stop stop-color="${tono}" stop-opacity=".85"/><stop offset="1" stop-color="${tono}" stop-opacity="0"/></radialGradient>`;
    for(const cx of x===80?[x]:[x,160-x])zonas+=`<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id})"/>`;
    if(k==='CUELLO')zonas+=`<ellipse cx="80" cy="28" rx="14" ry="17" fill="url(#${id})"/>`;
   });
-  return `<figure class="r40-cuerpo"><svg viewBox="0 0 160 300" role="img" aria-label="Mapa del riesgo por partes del cuerpo"><defs><linearGradient id="${pref}-marfil" x2="0" y2="1"><stop stop-color="var(--ivory)" stop-opacity=".07"/><stop offset="1" stop-color="var(--ivory)" stop-opacity=".02"/></linearGradient><clipPath id="${pref}-clip"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></clipPath>${defs}</defs><g fill="url(#${pref}-marfil)" stroke="var(--marca)" stroke-width="1.1" stroke-opacity=".75"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></g><g clip-path="url(#${pref}-clip)">${zonas}</g><path d="M80 5V298" stroke="var(--marca)" stroke-width=".7" stroke-dasharray="2 4" opacity=".55"/></svg><figcaption><span class="VERDE">● Bien</span><span class="AMARILLO">● Revisar</span><span class="ROJO">● Pesa más</span></figcaption></figure>`;
+  return `<figure class="r40-cuerpo"><svg viewBox="0 0 160 300" role="img" aria-label="Mapa del riesgo por partes del cuerpo"><defs><linearGradient id="${pref}-marfil" x2="0" y2="1"><stop stop-color="var(--ivory)" stop-opacity=".07"/><stop offset="1" stop-color="var(--ivory)" stop-opacity=".02"/></linearGradient><clipPath id="${pref}-clip"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></clipPath>${defs}</defs><g fill="url(#${pref}-marfil)" stroke="var(--marca)" stroke-width="1.1" stroke-opacity=".75"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></g><g clip-path="url(#${pref}-clip)">${zonas}</g><path d="M80 5V298" stroke="var(--marca)" stroke-width=".7" stroke-dasharray="2 4" opacity=".55"/></svg><figcaption><span class="VERDE">● Bien (verde)</span><span class="AMARILLO">● Revisar (amarillo)</span><span class="ROJO">● Pesa más (rojo)</span></figcaption></figure>`;
  }
  function trabajador(t){
   if(!t||!Object.keys(t).length)return '';
