@@ -341,3 +341,7 @@ form[data-conversacion] .permiso-pregunta .permiso-consentimiento .tour-franja>s
 .nota-pregunta summary{cursor:pointer;color:var(--marca);font-size:13px}
 .nota-pregunta textarea{display:block;box-sizing:border-box;width:100%;padding:4px 8px;line-height:18px;background:var(--card2);color:var(--ivory);border:1px solid var(--line2);border-radius:6px}
 .nota-pregunta small{display:block;text-align:right;font-size:12px}
+/* Paso 44 · RNF-007: comentario directo de 1 línea que crece hasta 3; el aviso de falta va fuera del botón. */
+.nota-directa{margin:4px 0 0}
+.nota-directa textarea{resize:none;min-height:28px;overflow:hidden;font-size:13px}
+.nota-directa textarea::placeholder{color:var(--muted)}

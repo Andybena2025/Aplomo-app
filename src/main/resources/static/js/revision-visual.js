@@ -179,17 +179,8 @@
   }
   function errorActual() {
     const grupo = grupos[parte].grupo;
-    grupo.classList.add('campo-falta');
-    let error = grupo.querySelector('[data-error-opcion]');
-    if (!error) {
-      error = document.createElement('p');
-      error.className = 'alerta';
-      error.dataset.errorOpcion = '';
-      error.setAttribute('role', 'alert');
-      error.textContent = '⚠ Elige una opción para seguir.';
-      grupo.append(error);
-    }
-    aviso.textContent = 'Falta 1 respuesta';
+    window.AplomoFalta.marcar(grupo, document);
+    aviso.textContent = window.AplomoFalta.TEXTO_BARRA;
     grupo.querySelector('button,input')?.focus({preventScroll: true});
     grupo.scrollIntoView({block: 'nearest', behavior: 'instant'});
   }
@@ -207,6 +198,11 @@
       }
       if (revision && indice === parte) grupo.querySelectorAll('.campo-lista').forEach(lista => { lista.hidden = false; });
     });
+    // Paso 44 · RNF-007: quita avisos huérfanos; la barra solo avisa si algo faltante está a la vista
+    // (el aviso de una parte no se arrastra a otra parte ya completa).
+    const indiceGrupo = el => grupos.findIndex(g => g.grupo === el);
+    window.AplomoFalta.limpiar(form, el => indiceGrupo(el) < 0 || !respondida(indiceGrupo(el)));
+    if (!estado.ocupada) aviso.textContent = window.AplomoFalta.textoBarra(form);
     navegacion.querySelectorAll('button').forEach((boton, indice) => {
       boton.setAttribute('aria-pressed', String(indice === parte));
       boton.classList.toggle('parte-hecha',hechas.has(indice));
