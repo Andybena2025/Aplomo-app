@@ -250,6 +250,48 @@ public final class Router implements HttpHandler {
     }
 
     /**
+     * Migración a Spring Boot, paso 6 (RF-010 a RF-013, RF-033): Spring decide Reservas, Visitas, Mi agenda,
+     * notas, avisos y solicitudes de visita; aquí se exigen sesión, CSRF, contraseña temporal y permisos como antes.
+     */
+    public void reservasYAgenda(HttpExchange intercambio) throws IOException {
+        proteger(intercambio, () -> {
+            String ruta = intercambio.getRequestURI().getPath(), metodo = intercambio.getRequestMethod();
+            String id = cookie(intercambio);
+            Sesion sesion = sesionActual(intercambio, id);
+            if (sesion == null || sesion.cuenta() == null) {
+                sinSesion(intercambio, sesion, id, ruta);
+                return;
+            }
+            if (metodo.equals("GET")) {
+                if (avisos.atender(intercambio, sesion, Map.of())) return;
+                if (solicitudesVisita.atender(intercambio, sesion, Map.of())) return;
+                if (agenda.atender(intercambio, sesion, Map.of())) return;
+                // RF-024: listas /reservas y /visitas con filtros.
+                if (consultas.atender(intercambio, sesion)) return;
+            }
+            Map<String, String> parametros2 = metodo.equals("POST") ? formulario(intercambio) : Map.of();
+            if (metodo.equals("POST")) exigirCsrf(sesion, parametros2);
+            if (avisos.atender(intercambio, sesion, parametros2)) return;
+            if (solicitudesVisita.atender(intercambio, sesion, parametros2)) return;
+            if (agenda.atender(intercambio, sesion, parametros2)) return;
+            if (sesion.cuenta().temporal()) {
+                redirigir(intercambio, "/cuenta/contrasena");
+                return;
+            }
+            if (ruta.equals("/visitas") || ruta.startsWith("/visitas/") ||
+                    ruta.matches("/reservas/[1-9][0-9]*/iniciar-visita")) {
+                visitas.atender(intercambio, sesion, parametros2);
+                return;
+            }
+            if (ruta.equals("/reservas") || ruta.startsWith("/reservas/")) {
+                reservas.atender(intercambio, sesion, parametros2);
+                return;
+            }
+            enviar(intercambio, 404, Html.pagina("Página no disponible", "<a href=\"/\">Volver al inicio</a>", sesion));
+        });
+    }
+
+    /**
      * Sesión vigente de la petición: vence por inactividad y se cierra si la cuenta cambió (RF-001b, RF-002).
      */
     private Sesion sesionActual(HttpExchange intercambio, String id) throws SQLException {

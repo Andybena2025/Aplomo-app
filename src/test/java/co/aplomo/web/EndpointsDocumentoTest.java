@@ -29,7 +29,7 @@ class EndpointsDocumentoTest {
         String doc = documento();
         // Migración a Spring Boot: el registro HTTP vive en los @Controller del paquete co.aplomo.spring.
         var codigo = new StringBuilder();
-        for (String clase : java.util.List.of("AccesoControlador", "EmpresasControlador", "RestoControlador"))
+        for (String clase : java.util.List.of("AccesoControlador", "EmpresasControlador", "ReservasControlador", "RestoControlador"))
             codigo.append(leer("src/main/java/co/aplomo/spring/" + clase + ".java"));
         String mapeos = codigo.toString().lines().filter(linea -> linea.contains("@RequestMapping"))
                 .collect(java.util.stream.Collectors.joining("\n"));
