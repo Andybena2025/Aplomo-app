@@ -24,11 +24,12 @@ Lee este archivo completo antes de escribir código. Es la memoria del proyecto:
 ## Decisiones cerradas (no las cambies sin preguntar)
 
 - **Lenguaje:** Java 17 o superior. **Base de datos:** MySQL 8.
-- **Sin frameworks ni ORM** (lo exige la guía del proyecto): nada de Spring, Hibernate, JPA, React ni Bootstrap. Se permite:
-  - el servidor HTTP que trae el JDK (`com.sun.net.httpserver.HttpServer`);
-  - JDBC con `PreparedStatement`;
+- **Migración aprobada a Spring Boot 3** (Andy, 30 nov 2026): Spring Web + Spring JDBC. **Sin** JPA/Hibernate, **sin** Spring Security por ahora, **sin** Thymeleaf, **sin** React ni Bootstrap. Se permite:
+  - Spring Boot (Tomcat incluido) como servidor web; mientras dura la migración, el `HttpServer` del JDK y el `Router` siguen vivos;
+  - JDBC con `PreparedStatement` (los DAOs actuales; Spring solo entrega las conexiones);
   - HTML, CSS y JavaScript puro;
-  - **Maven** solo para las dependencias: `mysql-connector-j`, `jbcrypt` (org.mindrot) y `junit-jupiter` para las pruebas.
+  - **Maven** para las dependencias: Spring Boot, `mysql-connector-j`, `jbcrypt` (org.mindrot) y `junit-jupiter` para las pruebas.
+  - Los pasos y lo que se mantiene están en `docs/05_arquitectura.md`, sección "Migración a Spring Boot".
 - **Es una página web** (RNF-008: Chrome, Edge y Firefox), no una app de escritorio.
 
 ## Tres roles · cambio Paso 24 (propuesta, Andy, 20 nov 2026)
