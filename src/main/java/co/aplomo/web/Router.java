@@ -203,6 +203,53 @@ public final class Router implements HttpHandler {
     }
 
     /**
+     * Migración a Spring Boot, paso 5 (RF-004 a RF-009, RF-002): Spring decide Empresas (sedes, salones, áreas,
+     * cargos y puestos) y Usuarios; aquí se exigen sesión, CSRF, contraseña temporal y permisos como antes.
+     */
+    public void empresasYUsuarios(HttpExchange intercambio) throws IOException {
+        proteger(intercambio, () -> {
+            String ruta = intercambio.getRequestURI().getPath(), metodo = intercambio.getRequestMethod();
+            boolean deUsuarios = ruta.equals("/usuarios") || ruta.startsWith("/usuarios/");
+            boolean deEmpresas = ruta.equals("/empresas") || ruta.startsWith("/empresas/") ||
+                    ruta.startsWith("/sedes/") || ruta.startsWith("/salones/") || ruta.startsWith("/areas/") ||
+                    ruta.startsWith("/cargos/") || ruta.startsWith("/puestos/");
+            // "/sedes", "/puestos"... sin nada más son listas de consulta: siguen el camino de siempre.
+            if (!deUsuarios && !deEmpresas) {
+                atender(intercambio);
+                return;
+            }
+            String id = cookie(intercambio);
+            Sesion sesion = sesionActual(intercambio, id);
+            if (sesion == null || sesion.cuenta() == null) {
+                sinSesion(intercambio, sesion, id, ruta);
+                return;
+            }
+            if (metodo.equals("GET")) {
+                // RF-024: un puesto con historial se abre desde el archivo de evaluaciones.
+                if (archivo.atender(intercambio, sesion)) return;
+                if (ruta.equals("/empresas")) {
+                    if (sesion.cuenta().temporal()) redirigir(intercambio, "/cuenta/contrasena");
+                    else empresas.atender(intercambio, sesion, Map.of());
+                    return;
+                }
+                if (consultas.atender(intercambio, sesion)) return;
+            }
+            Map<String, String> parametros2 = metodo.equals("POST") ? formulario(intercambio) : Map.of();
+            if (metodo.equals("POST")) exigirCsrf(sesion, parametros2);
+            if (sesion.cuenta().temporal()) {
+                redirigir(intercambio, "/cuenta/contrasena");
+                return;
+            }
+            if (deUsuarios) {
+                Permisos.administrador(sesion.cuenta());
+                usuarios.atender(intercambio, sesion, parametros2);
+                return;
+            }
+            empresas.atender(intercambio, sesion, parametros2);
+        });
+    }
+
+    /**
      * Sesión vigente de la petición: vence por inactividad y se cierra si la cuenta cambió (RF-001b, RF-002).
      */
     private Sesion sesionActual(HttpExchange intercambio, String id) throws SQLException {

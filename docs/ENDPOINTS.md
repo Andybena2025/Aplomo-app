@@ -1,6 +1,6 @@
 # Rutas HTTP de ALINEO.
 
-Inventario leído del código al terminar los pasos 15-E y 16 (14 nov 2026). La app sirve HTML y formularios; no es una API REST. `App.main` arranca Spring Boot (`AlineoSpring`). Migración a Spring Boot: `AccesoControlador` decide `/login`, `/logout`, `/cuenta` y `/cuenta/**` (paso 4); `RestoControlador` (`/**`) entrega todas las demás rutas al `Router`. Antes era `createContext("/", new Router())` del servidor del JDK. `Router.atender` y los manejadores enlazados abajo distribuyen las rutas. Actualizado en los Pasos 23–25 para historial, tres roles, agenda y ayuda. No hay otra lista central de rutas.
+Inventario leído del código al terminar los pasos 15-E y 16 (14 nov 2026). La app sirve HTML y formularios; no es una API REST. `App.main` arranca Spring Boot (`AlineoSpring`). Migración a Spring Boot: `AccesoControlador` decide `/login`, `/logout`, `/cuenta` y `/cuenta/**` (paso 4); `EmpresasControlador` decide `/empresas/**`, `/sedes/**`, `/salones/**`, `/areas/**`, `/cargos/**`, `/puestos/**` y `/usuarios/**` (paso 5); `RestoControlador` (`/**`) entrega todas las demás rutas al `Router`. Antes era `createContext("/", new Router())` del servidor del JDK. `Router.atender` y los manejadores enlazados abajo distribuyen las rutas. Actualizado en los Pasos 23–25 para historial, tres roles, agenda y ayuda. No hay otra lista central de rutas.
 
 ## Arranque y administrador inicial
 
