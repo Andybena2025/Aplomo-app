@@ -25,7 +25,7 @@ Lee este archivo completo antes de escribir código. Es la memoria del proyecto:
 
 - **Lenguaje:** Java 17 o superior. **Base de datos:** MySQL 8.
 - **Migración aprobada a Spring Boot 3** (Andy, 30 nov 2026): Spring Web + Spring JDBC. **Sin** JPA/Hibernate, **sin** Spring Security por ahora, **sin** Thymeleaf, **sin** React ni Bootstrap. Se permite:
-  - Spring Boot (Tomcat incluido) como servidor web; mientras dura la migración, el `HttpServer` del JDK y el `Router` siguen vivos;
+  - Spring Boot (Tomcat incluido) como servidor web. **Migración terminada (11 dic 2026):** los `@Controller` de `co.aplomo.spring` deciden las rutas; el `Router` ya no enruta lo migrado: guarda las reglas comunes (sesión, CSRF, contraseña temporal, errores) y atiende las páginas sueltas (inicio, ayuda, informes, sugerencias, pendientes, archivo). Los manejadores `*Web` siguen recibiendo un `HttpExchange` mediante `IntercambioServlet`;
   - JDBC con `PreparedStatement` (los DAOs actuales; Spring solo entrega las conexiones);
   - HTML, CSS y JavaScript puro;
   - **Maven** para las dependencias: Spring Boot, `mysql-connector-j`, `jbcrypt` (org.mindrot) y `junit-jupiter` para las pruebas.
