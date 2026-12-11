@@ -1,13 +1,9 @@
 package co.aplomo;
 
-import co.aplomo.web.Router;
-import com.sun.net.httpserver.HttpServer;
-
 import java.io.IOException;
-import java.net.InetSocketAddress;
 
 /**
- * RNF-008, RF-001a: arranque del servidor web del JDK, sin frameworks.
+ * RNF-008, RF-001a: arranque de ALINEO con Spring Boot (migración, paso 2).
  */
 public final class App {
     private App() {
@@ -35,10 +31,8 @@ public final class App {
                     "No pudimos conectar con la base de datos. Revisa MySQL y la configuración.");
         }
         int puerto = co.aplomo.config.Config.puerto();
-        HttpServer servidor = HttpServer.create(new InetSocketAddress("0.0.0.0", puerto), 0);
-        servidor.createContext("/", new Router());
-        servidor.setExecutor(null);
-        servidor.start();
+        // Migración a Spring Boot, paso 2: Tomcat atiende y entrega cada petición al Router.
+        co.aplomo.spring.AlineoSpring.iniciar(puerto);
         System.out.println("ALINEO. corriendo en http://0.0.0.0:" + puerto + " (accesible desde la red local)");
     }
 }
