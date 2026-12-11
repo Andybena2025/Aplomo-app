@@ -40,7 +40,13 @@ public final class Evaluaciones {
     public record Datos(int puesto, String postura, String criterio, String motivo, int minutos, boolean escritorio,
                         boolean pantalla, boolean pies, boolean apoyapies, boolean apoyabrazos, boolean regulable,
                         String observaciones, boolean aceptaFotos, boolean sinFotos,
-                        co.aplomo.modelo.Trabajador trabajador) {
+                        co.aplomo.modelo.Trabajador trabajador, String notasPreguntas) {
+        public Datos(int puesto, String postura, String criterio, String motivo, int minutos, boolean escritorio,
+                boolean pantalla, boolean pies, boolean apoyapies, boolean apoyabrazos, boolean regulable,
+                String observaciones, boolean aceptaFotos, boolean sinFotos, co.aplomo.modelo.Trabajador trabajador) {
+            this(puesto, postura, criterio, motivo, minutos, escritorio, pantalla, pies, apoyapies, apoyabrazos,
+                    regulable, observaciones, aceptaFotos, sinFotos, trabajador, null);
+        }
         /** RF-014: compatibilidad con evaluaciones anteriores sin datos personales opcionales. */
         public Datos(int puesto, String postura, String criterio, String motivo, int minutos, boolean escritorio,
                 boolean pantalla, boolean pies, boolean apoyapies, boolean apoyabrazos, boolean regulable,
@@ -50,6 +56,14 @@ public final class Evaluaciones {
         }
         /** RF-014: ausencia de objeto equivale a los tres campos sin informar. */
         public Datos {
+            if (notasPreguntas != null && notasPreguntas.isBlank()) notasPreguntas = null;
+            if (notasPreguntas != null) {
+                for (String linea : notasPreguntas.lines().toList()) {
+                    int separador = linea.indexOf(": ");
+                    if (separador < 1 || separador > 80 || linea.length() - separador - 2 > 300)
+                        throw new IllegalArgumentException("Revisa las notas: máximo 300 caracteres por pregunta.");
+                }
+            }
             if (trabajador == null) trabajador = new co.aplomo.modelo.Trabajador(null, null, null);
         }
     }
@@ -391,7 +405,8 @@ public final class Evaluaciones {
             throw new IllegalArgumentException("Otras observaciones permite hasta 255 caracteres.");
         return new Datos(evaluacion.puesto(), postura, criterio, motivo, evaluacion.minutos(), evaluacion.escritorio(),
                 evaluacion.pantalla(), evaluacion.pies(), evaluacion.apoyapies(), evaluacion.apoyabrazos(),
-                evaluacion.regulable(), obs, evaluacion.aceptaFotos(), evaluacion.sinFotos(), evaluacion.trabajador());
+                evaluacion.regulable(), obs, evaluacion.aceptaFotos(), evaluacion.sinFotos(), evaluacion.trabajador(),
+                evaluacion.notasPreguntas());
     }
 
     private static Cuenta admin(Connection con, Cuenta actor) throws SQLException {

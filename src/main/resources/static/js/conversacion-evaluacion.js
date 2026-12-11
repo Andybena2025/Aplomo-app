@@ -1,10 +1,91 @@
 /* Paso 15-D: permiso, puesto, dos posturas completas y un único resultado. */
 (() => {
  const form=document.querySelector('form[data-conversacion]');if(!form)return;
+ const secciones=[...form.querySelectorAll('[data-seccion]')];
+ const indicePuesto=form.querySelector('[data-indice-puesto]');
+ function abrirSeccion(indice){
+  secciones.forEach((seccion,i)=>{
+   seccion.hidden=i!==indice;
+   indicePuesto.children[i].setAttribute('aria-current',String(i===indice));
+  });
+ }
+ function resumenSecciones(){
+  if(!secciones.length)return;
+  const horas=form.querySelector('[data-respuesta="tiempo_campo"][aria-pressed=true]');
+  const persona=[...secciones[1].querySelectorAll('[aria-pressed=true]')].map(b=>b.textContent);
+  if(form.elements.trabajador_edad.value)persona.push(form.elements.trabajador_edad.value+' años');
+  const marcadas=secciones[2].querySelectorAll('input:checked').length;
+  const valores=[horas?.textContent,persona.join(' · '),form.elements.ninguna.checked?'Ninguna':marcadas?marcadas+' marcadas':'',form.elements.observaciones.value.trim()];
+  valores.forEach((v,i)=>{
+   const boton=indicePuesto.children[i];
+   boton.querySelector('b').textContent=v?'✓':String(i+1);
+   boton.classList.toggle("respondida",Boolean(v));
+   boton.querySelector('small').textContent=v||['Elige la jornada','Opcional','Elige al menos una','Opcional'][i];
+  });
+ }
+ if(indicePuesto){
+  secciones.forEach((seccion,i)=>{
+   const boton=document.createElement('button');
+   boton.type='button';boton.innerHTML='<b></b><span></span><small></small>';
+   boton.querySelector('span').textContent=seccion.dataset.seccion;
+   boton.onclick=()=>abrirSeccion(i);indicePuesto.append(boton);
+   const pie=document.createElement('footer');pie.textContent='Sección '+(i+1)+' de 4';
+   if(i<3){
+    const siguiente=document.createElement('button');siguiente.type='button';siguiente.className='btn';
+    siguiente.textContent='Siguiente: '+secciones[i+1].dataset.seccion+' ›';
+    siguiente.onclick=()=>{abrirSeccion(i+1);indicePuesto.children[i+1].focus();};pie.append(siguiente);
+   }
+   seccion.append(pie);
+  });
+  indicePuesto.hidden=false;abrirSeccion(0);resumenSecciones();
+  form.addEventListener('alineo:presentacion',resumenSecciones);
+ }
+
  const $=s=>form.querySelector(s),$$=s=>[...form.querySelectorAll(s)],valor=n=>form.elements[n]?.value||'';
  const reglas=window.AplomoPosturasCampo,angulos=['BRAZO','ANTEBRAZO','CUELLO','TRONCO'],cargas={carga_campo:'CELULAR',actividad_campo:'NINGUNA',tirones_campo:'no'};
  const existente=Number(form.dataset.continuar||0),respuestas=new Map();let posturas=existente?[{...reglas.plan()[0],criterio:form.dataset.criterio,titulo:'Análisis adicional'}]:reglas.plan();
  let fotos=[],tareas=[],lado='DERECHO',modoLado='AUTO',indice=0,paso=1,maximo=1,ocupada=false,abierta=null,peticion=0,leyendo=null,esperandoPerfil=false,perfilOtro=false,errorFoto=false;
+ const notasComunes=new Map(),notasPostura=[];
+ function textoNotas(i){
+  return [...notasComunes,...(notasPostura[i]||[])].filter(([,t])=>t.trim())
+   .map(([pregunta,t])=>pregunta+': '+t.trim().replace(/\s+/g,' ')).join('\n');
+ }
+ // Paso 44 · RNF-007: directo=true pone un comentario siempre visible en vez del enlace "+ Agregar nota".
+ function agregarNota(grupo,nombre,comun,directo=false,despues=null){
+  if(!grupo)return;
+  if(directo){
+   const notasD=()=>comun?notasComunes:(notasPostura[indice]||=new Map());
+   const cajaD=window.AplomoFalta.comentarioDirecto(document,nombre,v=>notasD().set(nombre,v));
+   let anteriorD=indice;
+   if(!comun)form.addEventListener('alineo:presentacion',()=>{
+    if(anteriorD===indice)return;
+    anteriorD=indice;cajaD.texto.value=notasD().get(nombre)||'';cajaD.crecer();
+   });
+   if(despues)despues.after(cajaD);else grupo.append(cajaD);
+   return;
+  }
+  const caja=document.createElement('details');caja.className='nota-pregunta';
+  const enlace=document.createElement('summary');enlace.textContent='+ Agregar nota';
+  const texto=document.createElement('textarea');texto.rows=2;texto.maxLength=300;
+  texto.setAttribute('aria-label','Nota · '+nombre);
+  const contador=document.createElement('small');contador.textContent='0/300';
+  const notas=()=>comun?notasComunes:(notasPostura[indice]||=new Map());
+  texto.addEventListener('input',()=>{notas().set(nombre,texto.value);contador.textContent=texto.value.length+'/300';});
+  let anterior=indice;
+  if(!comun)form.addEventListener('alineo:presentacion',()=>{
+   if(anterior===indice)return;
+   anterior=indice;texto.value=notas().get(nombre)||'';contador.textContent=texto.value.length+'/300';caja.open=false;
+  });
+  caja.append(enlace,texto,contador);grupo.append(caja);
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+  agregarNota($('[data-pregunta=tiempo_campo]'),'Jornada',true);
+  for(const grupo of $$('.trabajador-opciones'))agregarNota(grupo,grupo.getAttribute('aria-label'),true);
+  agregarNota($('.campo-condiciones')?.parentElement,'Condiciones del puesto',true);
+  agregarNota(chipAuto.parentElement,window.AplomoFalta.NOTA_BRAZO,false,true,ayudaBrazo);
+  for(const grupo of $$('.revision-parte')){const directo=window.AplomoFalta.PARTES_DIRECTAS.includes(grupo.dataset.parte);
+   agregarNota(directo?grupo.querySelector('.revision-ajustes')||grupo:grupo,grupo.querySelector('h3').textContent.split(' · ')[0],false,directo);}
+ });
  function aviso(t){if(!t&&errorFoto)return;errorFoto=false;$('[data-error-evaluacion]').hidden=!t;$('[data-error-texto]').textContent=t;$('[data-error-titulo]').textContent='Revisa los datos';$('[data-error-foto-acciones]').hidden=true;}
  function problemaFoto(revision){errorFoto=true;const box=$('[data-error-evaluacion]');box.hidden=false;$('[data-error-titulo]').textContent='Revisa la foto de perfil';$('[data-error-texto]').textContent=revision.mensaje;$('[data-error-foto-acciones]').hidden=false;$('[data-foto-manual]').disabled=!actual()?.foto.ancho||!revision.permiteUsar;$('[data-foto-usar]').hidden=!revision.permiteUsar;requestAnimationFrame(()=>box.scrollIntoView({block:'nearest',behavior:'instant'}));}
  async function renovar(){const r=await fetch(location.href,{cache:'no-store',credentials:'same-origin'});if(!r.ok)return false;const t=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('[name="csrf"]')?.value;if(!t||t===valor('csrf'))return false;form.elements.csrf.value=t;return true;}
@@ -18,7 +99,16 @@
  function estadoPies(d=actual()){if(!d)return null;return d.estado.apoyoPies||=(reglas.nuevoApoyoPies(d.foto.apoyoPiesInicial||{marcada:d.foto.campo?.chips?.find(([k])=>k==='pies_sin_apoyo')?.[1]}));}
  function pintarPies(){const d=actual(),e=estadoPies(d),visible=!!(e?.sugerida&&!e.tocada&&d.estado.origenPuntos==='ia'&&d.estado.ia==='ok');if(e)$('[data-chip="pies_sin_apoyo"]').checked=e.marcada;$('[data-segun-foto-pies]').hidden=!visible;$('[data-ayuda-pies]').hidden=!visible;}
  form.addEventListener('aplomo:puntos-ia',e=>{const d=actual();if(!d||d.foto!==e.detail.foto||d.estado.origenPuntos!=='ia')return;const p=form.elements.puesto,op=p.selectedOptions?.[0]||p,sugerencia=op?.dataset.contexto==='OFICINA'?null:e.detail.piesSinApoyo;d.estado.apoyoPies=reglas.proponerApoyoPies(estadoPies(d),sugerencia,'ia');pintarPies();trasladar();dibujarPreguntas();});
- function contexto(){pintarPies();const d=actual();if(d&&(d.estado.mira||d.estado.origenPuntos==='manual')&&['DERECHO','IZQUIERDO'].includes(modoLado))modoLado=d.estado.lado;if(paso===3)$('[data-lado-titulo]').textContent=d?'Lado '+(d.estado.lado==='DERECHO'?'derecho':'izquierdo'):'';$('[data-perfil-otro]').hidden=!(perfilOtro&&modoLado==='AMBOS'&&esperandoPerfil);$('[data-lado-ajustado]').hidden=!d?.estado.avisoLado;const puesto=form.elements.puesto,op=puesto.selectedOptions?.[0]||puesto,p=posturas[indice];form.elements.postura.value=reglas.descripcion(op?.dataset.tarea||'Puesto de trabajo',p.descripcion,conFotos()?lado:null);form.elements.minutos.value=valor('tiempo_campo');form.elements.criterio.value=p.criterio;form.elements.motivo.value=p.motivo;
+ const chipAuto=$('[data-lado-campo=AUTO]');
+ const ayudaBrazo=document.createElement('p');ayudaBrazo.className='hint';ayudaBrazo.setAttribute('role','status');
+ chipAuto.parentElement.after(ayudaBrazo);
+ function contexto(){pintarPies();const d=actual();
+  const mira=d?.estado.origenPuntos==='ia'?d.estado.mira:null;
+  const auto=modoLado==='AUTO',indicio=reglas.brazoAutomatico(mira);
+  chipAuto.textContent=auto&&d?indicio.chip:'Automático';
+  ayudaBrazo.hidden=!auto||!d;ayudaBrazo.textContent=ayudaBrazo.hidden?'':indicio.ayuda;
+  if(paso===3)$('[data-lado-titulo]').textContent=d&&(!auto||mira)?'Lado '+(d.estado.lado==='DERECHO'?'derecho':'izquierdo'):'';
+  $('[data-perfil-otro]').hidden=!(perfilOtro&&modoLado==='AMBOS'&&esperandoPerfil);$('[data-lado-ajustado]').hidden=!d?.estado.avisoLado;const puesto=form.elements.puesto,op=puesto.selectedOptions?.[0]||puesto,p=posturas[indice];form.elements.postura.value=reglas.descripcion(op?.dataset.tarea||'Puesto de trabajo',p.descripcion,conFotos()?lado:null);form.elements.minutos.value=valor('tiempo_campo');form.elements.criterio.value=p.criterio;form.elements.motivo.value=p.motivo;
   $$('[data-postura-aviso]').forEach(e=>e.textContent=reglas.aviso(indice,posturas.length,p));$('[data-instruccion-postura]').textContent=indice===0?'Pídele al trabajador que se ponga en la postura en la que se siente más incómodo y tómale la foto.':'Pídele al trabajador que se ponga en la postura en la que más tiempo se mantiene y tómale la foto.';
   $$('[data-lado-campo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ladoCampo===modoLado)));galeria.actualizar();const aviso=reglas.mismoLado(tareas,modoLado);$('[data-mismo-lado]').hidden=!aviso;$('[data-mismo-lado-texto]').textContent=aviso;
  }
@@ -26,10 +116,14 @@
  function poner(n,v,origen='elección'){form.elements[n].value=String(v);respuestas.set(n,{valor:String(v),origen});const q=$('[data-pregunta="'+n+'"]');if(!q)return;const opcion=[...q.querySelectorAll('[data-respuesta]')].find(b=>Number.isFinite(Number(v))&&Number.isFinite(Number(b.dataset.valor))?Number(b.dataset.valor)===Number(v):b.dataset.valor===String(v));q.querySelector('.campo-respuesta span').textContent=(opcion?.querySelector('span')?.textContent||String(v))+' ✓';q.querySelectorAll('[data-respuesta]').forEach(b=>b.setAttribute('aria-pressed',String(b===opcion)));q.querySelector('[data-origen]')?.remove();if(origen==='foto'&&opcion){q.querySelectorAll('[data-sugerido]').forEach(b=>delete b.dataset.sugerido);opcion.dataset.sugerido='true';const pastilla=document.createElement('small');pastilla.className='segun-foto';pastilla.dataset.origen='foto';pastilla.textContent='Según la foto';opcion.append(pastilla);}}
 
  function desplegar(n){abierta=n;$$('[data-pregunta]').forEach(q=>{const si=q.dataset.pregunta===n;q.querySelector('.campo-lista').hidden=!si;q.querySelector('[data-abrir]').setAttribute('aria-expanded',String(si));});}
- function pendiente(){const q=n=>({texto:$('[data-pregunta="'+n+'"] em')?.textContent.replace(/[“”]/g,'')||n,selector:'[data-pregunta="'+n+'"]'});if(paso===1){if(!valor('puesto'))return {texto:'puesto de trabajo',selector:'[name="puesto"]'};if(!form.elements.acepta.checked)return {texto:'consentimiento informado por escrito',selector:'[name="acepta"]'};if(!valor('registro'))return q('registro');}if(paso===2){if(!valor('tiempo_campo'))return q('tiempo_campo');if(!valor('condiciones_respondidas'))return {texto:'condiciones del puesto',selector:'.campo-condiciones'};if(valor('observaciones').length>255)return {texto:'observaciones: máximo 255 caracteres',selector:'[name="observaciones"]'};}if(paso===3){const d=actual();if(!d?.foto.ancho)return {texto:'foto de perfil',selector:'[data-subir-perfil]'};if(reglas.mismoLado(tareas,modoLado))return {texto:'foto del otro brazo o seguir solo con este brazo',selector:'[data-mismo-lado]'};if(d.estado.guiaManual?.activa)return {texto:window.AplomoMarcadoManual.TEXTOS[d.estado.guiaManual.paso],selector:'[data-guia-manual]'};if(d.estado.revisionFoto?.bloquea&&!d.estado.fotoAceptada)return {texto:'revisar la foto de perfil',selector:'[data-error-evaluacion]'};for(const k of angulos)if(!valor('rango_'+k))return q('rango_'+k);if(!valor('muneca_campo'))return {texto:'posición de la muñeca',selector:'.campo-muneca'};}const vacia=preguntas().find(q=>!valor(q.dataset.pregunta));return vacia?q(vacia.dataset.pregunta):null;}
+ function pendiente(){const q=n=>({texto:$('[data-pregunta="'+n+'"] em')?.textContent.replace(/[“”]/g,'')||n,selector:'[data-pregunta="'+n+'"]'});if(paso===1){if(!valor('puesto'))return {texto:'puesto de trabajo',selector:'[name="puesto"]'};if(!form.elements.acepta.checked)return {texto:'consentimiento informado por escrito',selector:'[name="acepta"]'};if(!valor('registro'))return q('registro');}if(paso===2){if(!valor('tiempo_campo'))return q('tiempo_campo');if(!valor('condiciones_respondidas'))return {texto:'condiciones del puesto',selector:'.campo-condiciones'};if(valor('observaciones').length>255)return {texto:'observaciones: máximo 255 caracteres',selector:'[name="observaciones"]'};}if(paso===3){const d=actual();if(!d?.foto.ancho)return {texto:'foto de perfil',selector:'[data-subir-perfil]'};if(modoLado==='AUTO'&&(!d.estado.mira||d.estado.origenPuntos!=='ia'))return {texto:'brazo que hace el esfuerzo',selector:'[data-lado-campo=DERECHO]'};if(reglas.mismoLado(tareas,modoLado))return {texto:'foto del otro brazo o seguir solo con este brazo',selector:'[data-mismo-lado]'};if(d.estado.guiaManual?.activa)return {texto:window.AplomoMarcadoManual.TEXTOS[d.estado.guiaManual.paso],selector:'[data-guia-manual]'};if(d.estado.revisionFoto?.bloquea&&!d.estado.fotoAceptada)return {texto:'revisar la foto de perfil',selector:'[data-error-evaluacion]'};for(const k of angulos)if(!valor('rango_'+k))return q('rango_'+k);if(!valor('muneca_campo'))return {texto:'posición de la muñeca',selector:'.campo-muneca'};}const vacia=preguntas().find(q=>!valor(q.dataset.pregunta));return vacia?q(vacia.dataset.pregunta):null;}
  const faltante=()=>pendiente()?.texto||'';
- function mostrarFalta(){if(ocupada)return;const p=pendiente();if(!p)return;const el=$(p.selector);if(!el)return;el.classList.add('campo-falta');el.setAttribute('aria-invalid','true');let mensaje=el.querySelector?.('[data-error-opcion]');if(!mensaje){mensaje=document.createElement('p');mensaje.dataset.errorOpcion='';mensaje.className='alerta';mensaje.setAttribute('role','alert');mensaje.textContent='⚠ Elige una opción para seguir.';(el.matches('input,select')?el.parentElement:el).append(mensaje);}el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});const foco=el.matches('input,select,button')?el:el.querySelector('button,input,select');foco?.focus({preventScroll:true});$('[data-falta]').textContent='Falta 1 respuesta';}
- function dibujarPreguntas(abrirSiguiente=false){$$('.campo-falta').forEach(el=>{const n=el.dataset.pregunta;if(n&&valor(n)||el.matches('input')&&(el.type==='checkbox'?el.checked:el.value)){el.classList.remove('campo-falta');el.removeAttribute('aria-invalid');(el.querySelector?.('[data-error-opcion]')||el.parentElement.querySelector('[data-error-opcion]'))?.remove();}});const qs=preguntas();qs.forEach(q=>q.hidden=false);if(abrirSiguiente){const q=qs.find(q=>!valor(q.dataset.pregunta));desplegar(q?.dataset.pregunta||null);}if(paso===1||paso===2)qs.forEach(q=>{q.querySelector('.campo-lista').hidden=false;q.querySelector('[data-abrir]').hidden=true;});const falta=faltante(),seguir=$('[data-siguiente]'),estado=reglas.estadoSeguir(falta,ocupada,paso),zona=$('[data-seguir-zona]');seguir.hidden=false;seguir.disabled=ocupada;seguir.textContent=estado.texto;seguir.style.pointerEvents='';zona.tabIndex=-1;zona.setAttribute('role','group');zona.setAttribute('aria-label',falta?'Seguir. Falta responder: '+falta:estado.texto);zona.removeAttribute('aria-disabled');$('[data-falta]').textContent=ocupada?'Un momento…':$('.campo-falta')?'Falta 1 respuesta':'';$('[data-atras-evaluacion]').disabled=ocupada||posturas.some(p=>p.guardada);for(const b of $$('[data-guardar-volver],[data-agregar-postura]')){b.hidden=b.hasAttribute('data-guardar-volver')||paso!==5||(b.hasAttribute('data-agregar-postura')&&!conFotos());b.disabled=ocupada;}form.dispatchEvent(new CustomEvent('alineo:presentacion',{detail:{paso,ocupada,indice,foto:actual()?.foto,manual:!!actual()?.estado.guiaManual?.activa,errorFoto}}));}
+ function mostrarFalta(){if(ocupada)return;const p=pendiente();if(!p)return;const el=$(p.selector);if(!el)return;const grupo=el.closest('[data-seccion]');if(grupo)abrirSeccion(secciones.indexOf(grupo));window.AplomoFalta.marcar(el,document);el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});const foco=el.matches('input,select,button')?el:el.querySelector('button:not([hidden]),input:not([type=hidden]),select');foco?.focus({preventScroll:true});$('[data-falta]').textContent='Falta 1 respuesta';}
+ // Paso 44 · RNF-007: un elemento sigue "faltando" solo si es lo pendiente o su propia respuesta sigue vacía.
+ function sigueFaltando(el){const p=pendiente(),objetivo=p&&$(p.selector);if(objetivo&&(objetivo===el||el.contains(objetivo)))return true;const q=el.matches('[data-pregunta]')?el:el.querySelector('[data-pregunta]');if(q)return !valor(q.dataset.pregunta);if(el.matches('.campo-muneca')||el.querySelector('.campo-muneca'))return !valor('muneca_campo');if(el.matches('input[type=checkbox]'))return !el.checked;if(el.matches('input,select,textarea'))return !el.value;return false;}
+ // Paso 44 · RNF-007: quita todas las marcas y avisos que ya no aplican y actualiza la barra.
+ function limpiarFalta(){window.AplomoFalta.limpiar(form,sigueFaltando);if(!ocupada)$('[data-falta]').textContent=window.AplomoFalta.textoBarra(form);}
+ function dibujarPreguntas(abrirSiguiente=false){limpiarFalta();const qs=preguntas();qs.forEach(q=>q.hidden=false);if(abrirSiguiente){const q=qs.find(q=>!valor(q.dataset.pregunta));desplegar(q?.dataset.pregunta||null);}if(paso===1||paso===2)qs.forEach(q=>{q.querySelector('.campo-lista').hidden=false;q.querySelector('[data-abrir]').hidden=true;});const falta=faltante(),seguir=$('[data-siguiente]'),estado=reglas.estadoSeguir(falta,ocupada,paso),zona=$('[data-seguir-zona]');seguir.hidden=false;seguir.disabled=ocupada;seguir.textContent=estado.texto;seguir.style.pointerEvents='';zona.tabIndex=-1;zona.setAttribute('role','group');zona.setAttribute('aria-label',falta?'Seguir. Falta responder: '+falta:estado.texto);zona.removeAttribute('aria-disabled');$('[data-falta]').textContent=ocupada?'Un momento…':window.AplomoFalta.textoBarra(form);$('[data-atras-evaluacion]').disabled=ocupada||posturas.some(p=>p.guardada);for(const b of $$('[data-guardar-volver],[data-agregar-postura]')){b.hidden=b.hasAttribute('data-guardar-volver')||paso!==5||(b.hasAttribute('data-agregar-postura')&&!conFotos());b.disabled=ocupada;}form.dispatchEvent(new CustomEvent('alineo:presentacion',{detail:{paso,ocupada,indice,foto:actual()?.foto,manual:!!actual()?.estado.guiaManual?.activa,errorFoto}}));}
  function mostrar(n){paso=n;const fase=existente?(n===5?2:1):n===3?indice+3:n;maximo=Math.max(maximo,fase);$$('[data-paso]').forEach(s=>s.hidden=Number(s.dataset.paso)!==n);$('[data-titulo-fijo]').textContent=n===3?posturas[indice].titulo:$('[data-paso="'+n+'"] h2').textContent;$('#pasoActual').textContent='Paso '+fase+' de '+(existente?2:5);$('progress').value=maximo;$$('[data-etapa]').forEach(e=>{if(Number(e.dataset.etapa)===fase)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current');e.classList.toggle('hecho',Number(e.dataset.etapa)<fase);});$('[data-lado-titulo]').textContent=n===3?'Lado '+(lado==='DERECHO'?'derecho':'izquierdo'):'';
   if(n===3){const principal=actual()?.foto;$('[data-foto-revision]').hidden=!principal;$('[data-medidas-compactas]').hidden=!principal?.ancho;$('[data-subir-perfil]').hidden=!!principal;$('[data-muestra-perfil]').hidden=!!principal;$('[data-foto-controles]').hidden=!principal;$('[data-perfil-otro]').hidden=!(perfilOtro&&modoLado==='AMBOS');}
   contexto();errorFoto=false;aviso('');if(n===3&&actual()?.estado.revisionFoto&&!actual().estado.fotoAceptada)problemaFoto(actual().estado.revisionFoto);dibujarPreguntas(n!==3);const h=$('[data-paso="'+n+'"] h2');h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});requestAnimationFrame(()=>analizador.repintar());
@@ -48,11 +142,13 @@
  function recordarActual(){guardarUIFoto();Object.assign(posturas[indice],{fotos,tareas,lado:tareas[0]?.analisis.lado||lado,modoLado,datos:datosGuardar(),explicaciones:tareas.map(t=>t.analisis?.resultado40).filter(Boolean),puntaje:Math.max(0,...$$('[data-resultados] [data-puntaje-final]').map(e=>Number(e.dataset.puntajeFinal))),html:$('[data-resultados]').innerHTML});}
  function resumen(){const destino=$('[data-resultados]');destino.replaceChildren();$('[data-resumen-titulo]').hidden=false;const c=reglas.critica(posturas);if(c.empate){const t=document.createElement('p');t.className='tag';t.textContent='Mismo puntaje';destino.append(t);}posturas.forEach((p,i)=>{const seccion=document.createElement('section');seccion.className='card stack';const titulo=document.createElement('h3');titulo.textContent=reglas.aviso(i,posturas.length,p);seccion.append(titulo);if(i===c.indice){seccion.classList.add('postura-critica');const tag=document.createElement('strong');tag.textContent='Postura más crítica';seccion.append(tag);}const parsed=new DOMParser().parseFromString(p.html||'<p>Se guardará sin fotos ni puntaje.</p>','text/html');seccion.append(...parsed.body.childNodes);destino.append(seccion);});window.AlineoRevision?.resultado(posturas,c);}
  async function confirmarFoto(){if(leyendo)await leyendo;if(faltante())return;trasladar();const d=actual();for(const k of angulos){const p=d.estado.propuestas?.[k];if(d.estado.origenPuntos==='ia'&&p?.ajustadaIA&&d.estado.manual[k]===undefined){(d.estado.anguloIAOriginal||={})[k]=p.grados;d.estado.manual[k]=p.rango;}(d.estado.revisados||={})[k]=true;$('[data-medida='+k+'] [data-revisar]').hidden=true;}const act=valor('actividad_campo'),carga=$('[data-mapeos] [data-peso="'+valor('carga_campo')+'"][data-actividad="'+act+'"][data-golpe="'+valor('tirones_campo')+'"]')?.dataset.carga;if(!carga)throw Error('Revisa las opciones de esfuerzo y carga.');Object.assign(d.estado,{actividadEleccion:act,actividad:act!=='NINGUNA',carga,actividadConfirmada:true,cargaConfirmada:true,ajustesConfirmados:true});guardarUIFoto();await analizador.paso6();if(modoLado==='AMBOS'&&tareas.length<2){lado=d.estado.lado==='DERECHO'?'IZQUIERDO':'DERECHO';perfilOtro=true;esperandoPerfil=true;limpiarCuerpo();if(existente){const otra=fotos.find(f=>f.vista==='PERFIL'&&f.id!==d.foto.id);if(otra)iniciarFoto({...otra,uso:'MEDIR'});}mostrar(3);return;}recordarActual();if(indice===0&&!existente){activar(1);mostrar(3);}else{mostrar(5);resumen();}}
+ // Paso 44: tocar chips del brazo, opciones, casillas o notas vuelve a revisar los avisos.
+ for(const tipo of ['click','change','input'])form.addEventListener(tipo,e=>{if(e.target.closest?.('[data-siguiente],[data-seguir-zona]'))return;limpiarFalta();});
  $('[data-seguir-zona]').addEventListener('pointerdown',()=>{if($('[data-siguiente]').disabled)mostrarFalta();});$('[data-seguir-zona]').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&$('[data-siguiente]').disabled){e.preventDefault();mostrarFalta();}});
  $('[data-siguiente]').onclick=()=>{if(!ocupada&&faltante()){mostrarFalta();return;}if(paso===5){form.requestSubmit($('[data-guardar-volver]'));return;}return puerta.ejecutar(async()=>{if(faltante()){mostrarFalta();return;}if(paso===1){mostrar(2);return;}if(paso===2){if(!conFotos()){posturas.forEach(p=>{p.html='<p>Se guardará sin fotos ni puntaje.</p>';});mostrar(5);resumen();return;}activar(0);mostrar(3);return;}if(paso===3)await confirmarFoto();});};
  $('[data-atras-evaluacion]').onclick=()=>{if(ocupada||posturas.some(p=>p.guardada))return;if(paso===1||existente&&paso===3){let p=$('[data-salir-inline]');if(!p){p=document.createElement('p');p.dataset.salirInline='';const a=document.createElement('a');a.className='btn';a.href=existente?'/evaluaciones/'+existente:'/visitas/'+valor('visita');a.textContent='Salir sin guardar';p.append('Tus cambios aún no están guardados. ',a);form.prepend(p);}return;}if(paso===5){if(!conFotos()){mostrar(2);return;}activar(posturas.length-1);mostrar(3);return;}if(paso===3&&indice>0){activar(indice-1);mostrar(3);return;}mostrar(paso===3?2:1);};
  $('[data-cerrar-error]').onclick=()=>{errorFoto=false;aviso('');};
- $$('[data-lado-campo]').forEach(b=>b.onclick=()=>{if(ocupada)return;guardarUIFoto();if(b.dataset.ladoCampo==='AMBOS'){modoLado='AMBOS';}else{modoLado=b.dataset.ladoCampo;if(modoLado!=='AUTO')lado=modoLado;if(actual()&&modoLado!=='AUTO'){const t=actual().foto;t.ladoFijo=lado;t.autoLado=false;actual().estado.lado=lado;analizador.elegirBrazo(lado);tareas=[t];analizador.seleccionar(0);perfilOtro=false;analizador.actualizar();}}if(modoLado==='AUTO'&&actual()){const t=actual().foto;tareas=[t];perfilOtro=false;analizador.seleccionar(0);}contexto();dibujarPreguntas();});
+ $$('[data-lado-campo]').forEach(b=>b.onclick=()=>{if(ocupada)return;guardarUIFoto();if(b.dataset.ladoCampo==='AMBOS'){modoLado='AMBOS';}else{modoLado=b.dataset.ladoCampo;if(modoLado!=='AUTO')lado=modoLado;if(actual()&&modoLado!=='AUTO'){const t=actual().foto;t.ladoFijo=lado;t.autoLado=false;actual().estado.lado=lado;analizador.elegirBrazo(lado);tareas=[t];analizador.seleccionar(0);perfilOtro=false;analizador.actualizar();}}if(modoLado==='AUTO'&&actual()){const t=actual().foto;delete t.ladoElegido;t.ladoFijo=undefined;t.autoLado=true;if(actual().estado.mira)actual().estado.lado=reglas.ladoFoto(actual().estado.mira,null);tareas=[t];perfilOtro=false;analizador.seleccionar(0);}contexto();dibujarPreguntas();});
  function iniciarFoto(f){esperandoPerfil=false;const fijo=perfilOtro||['DERECHO','IZQUIERDO'].includes(modoLado);tareas.push({...f,indiceFoto:fotos.findIndex(x=>f.id?x.id===f.id:x.file===f.file),ladoFijo:fijo?lado:undefined,autoLado:!fijo});analizador.iniciar();analizador.seleccionar(tareas.length-1);$('[data-foto-revision]').hidden=false;$('[data-subir-perfil]').hidden=true;$('[data-muestra-perfil]').hidden=true;}
  async function guardarFotoExistente(file,tipo,descripcion,anterior){const datos=new FormData();datos.set('csrf',valor('csrf'));if(anterior?.id)datos.set('anterior',anterior.id);if(file){datos.set('foto',file);datos.set('vista',tipo);datos.set('descripcion',descripcion);}const r=await fetch('/evaluaciones/'+existente+'/fotos',{method:'POST',body:datos,credentials:'same-origin'});if(!r.ok){if(r.status===403)await renovar();throw Error((r.headers.get('Content-Type')||'').startsWith('text/plain')?await r.text():'No pudimos cambiar la foto. La anterior se conserva.');}return r.json();}
  function retirarActual(antigua){if(!antigua)return;if(actual())posturas[indice].apoyoPiesReemplazo=reglas.nuevoApoyoPies(estadoPies());const nuevas=reglas.retirarFoto(fotos,tareas,antigua);fotos=nuevas.fotos;tareas=nuevas.tareas;if(antigua.file)URL.revokeObjectURL(antigua.preview);peticion++;clearTimeout(temporizador);limpiarCuerpo();esperandoPerfil=true;}
@@ -80,10 +176,11 @@
  $$('[data-contexto-campo]').forEach(b=>b.onclick=()=>{
   const n=b.dataset.contextoCampo,v=b.dataset.contextoValor;form.elements[n].value=valor(n)===v?'':v;
   $$('[data-contexto-campo="'+n+'"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.contextoValor===valor(n))));
+  resumenSecciones();
  });
  let temporizador;
  form.addEventListener('aplomo:analisis',()=>{const d=actual();if(!d)return;lado=d.estado.lado;contexto();clearTimeout(temporizador);temporizador=setTimeout(()=>{leyendo=medir().catch(e=>aviso(e.message));},80);});
  form.addEventListener('submit',e=>{e.preventDefault();const agregar=e.submitter?.hasAttribute('data-agregar-postura');puerta.ejecutar(async()=>{if(paso!==5)return;if(!existente&&(!form.elements.acepta.checked||!valor('minutos')||!valor('condiciones_respondidas')))throw Error('Completa el permiso y los datos del puesto.');if(!conFotos()){const anterior=indice;for(let i=0;i<posturas.length;i++){indice=i;posturas[i].datos=datosGuardar();}indice=anterior;}if(!existente){const comunes=new FormData(form);for(const p of posturas)for(const k of ['minutos','condiciones_respondidas','acepta','registro','escritorio','pantalla','pies','apoyapies','apoyabrazos','regulable','observaciones','trabajador_genero','trabajador_edad','trabajador_antiguedad']){if(comunes.has(k))p.datos.set(k,comunes.get(k));else p.datos.delete(k);}}
- await reglas.guardarPendientes(reglas.ordenGuardado(posturas),async p=>{p.datos.set('csrf',valor('csrf'));const r=await fetch(form.action,{method:'POST',body:p.datos,credentials:'same-origin',redirect:'manual'});if(r.status===201)return r.headers.get('Location');if(r.status===403&&await renovar())throw Error('Actualizamos el formulario. Tus respuestas se conservan; vuelve a guardar.');throw Error((r.headers.get('Content-Type')||'').startsWith('text/plain')?await r.text():'No pudimos guardar. Tus respuestas y fotos se conservan.');});const ruta=reglas.ordenGuardado(posturas).at(-1).guardada;location.assign(agregar?ruta.split('?')[0]+'/analizar':'/visitas/'+valor('visita')+'?aviso='+encodeURIComponent('Evaluación guardada.'));});});
+ await reglas.guardarPendientes(reglas.ordenGuardado(posturas),async p=>{p.datos.set('csrf',valor('csrf'));p.datos.set('notas_preguntas',textoNotas(posturas.indexOf(p)));const r=await fetch(form.action,{method:'POST',body:p.datos,credentials:'same-origin',redirect:'manual'});if(r.status===201)return r.headers.get('Location');if(r.status===403&&await renovar())throw Error('Actualizamos el formulario. Tus respuestas se conservan; vuelve a guardar.');throw Error((r.headers.get('Content-Type')||'').startsWith('text/plain')?await r.text():'No pudimos guardar. Tus respuestas y fotos se conservan.');});const ruta=reglas.ordenGuardado(posturas).at(-1).guardada;location.assign(agregar?ruta.split('?')[0]+'/analizar':'/visitas/'+valor('visita')+'?aviso='+encodeURIComponent('Evaluación guardada.'));});});
  limpiarCuerpo();if(existente){fotos=$$('[data-foto-id]').map(el=>({id:Number(el.dataset.fotoId),vista:el.dataset.vista,descripcion:el.dataset.descripcion,src:el.dataset.src,preview:el.dataset.src}));const f=fotos.find(f=>f.vista==='PERFIL')||fotos[0];if(f)iniciarFoto({...f,uso:'MEDIR'});$$('.campo-apoyo').forEach(d=>d.hidden=true);$('[data-lado-campo=AMBOS]').hidden=fotos.filter(f=>f.vista==='PERFIL').length<2;mostrar(3);}else mostrar(1);
 })();

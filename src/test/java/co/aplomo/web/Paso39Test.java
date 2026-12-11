@@ -33,10 +33,12 @@ class Paso39Test {
     void permisoTieneDosTarjetasIndependientesYConservaValores() {
         String html = FotosGuiadas.permiso(true);
         assertEquals(2, html.split("class=\"campo-opcion permiso-opcion\"", -1).length - 1);
+        assertEquals(2, html.split("class=\"permiso-marca\"", -1).length - 1);
+        assertTrue(FotosGuiadas.consentimiento().contains("Sí, firmó el consentimiento"));
         assertTrue(html.contains("data-valor=\"CON_FOTOS\""));
         assertTrue(html.contains("data-valor=\"SIN_REGISTRO_FOTOGRAFICO\""));
         assertTrue(html.contains("name=\"registro\""));
-        assertTrue(html.contains("Guardamos los datos del puesto, sin fotos ni puntaje."));
+        assertTrue(html.contains("Si no permite fotos, guardamos los datos del puesto, sin fotos ni puntaje."));
         assertTrue(FotosGuiadas.consentimiento().contains("name=\"acepta\""));
         assertTrue(FotosGuiadas.consentimiento().contains("Por escrito, antes de empezar."));
     }

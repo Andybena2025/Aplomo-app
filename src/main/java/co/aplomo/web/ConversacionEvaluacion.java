@@ -80,14 +80,18 @@ final class ConversacionEvaluacion {
         String[][] tiempos = {{"MENOS_2", "Menos de 2 horas"}, {"DE_2_A_4", "De 2 a 4 horas"}, {"DE_4_A_6",
                 "Más de 4" + " y hasta 6"}, {"DE_6_A_8", "Más de 6 y hasta 8"}, {"MAS_8", "Más de 8 horas"}};
         for (var texto3 : tiempos) texto3[0] = "" + MapeosCampo.MINUTOS.get(texto3[0]);
+        contenido.append("<div class=puesto42><nav data-indice-puesto hidden aria-label=Secciones></nav>")
+                .append("<div><section data-seccion=Jornada>");
         pregunta(contenido, "tiempo_campo", "Pregúntale", "¿Cuántas horas al día trabaja en este puesto?", tiempos);
-        contenido.append(TrabajadorCampos.mostrar());
+        contenido.append("</section><section data-seccion=Trabajador>")
+                .append(TrabajadorCampos.mostrar()).append("</section><section data-seccion=Condiciones>");
         contenido.append("<h3>Condiciones del puesto</h3><div class=\"campo-condiciones\">");
         for (var texto4 : PaginasEvaluacion.CONDICIONES)
             contenido.append(PaginasEvaluacion.opcion(texto4[0], "si", texto4[1], "", true, "", ""));
         contenido.append(PaginasEvaluacion.opcion("ninguna", "si", "Ninguna", "", true, "", "")).append("</div>")
+                .append("</section><section data-seccion=Observaciones>")
                 .append(Formularios.texto(Map.of(), "observaciones", "Otras observaciones (opcional)", 255, false))
-                .append("</section>");
+                .append("</section></div></div></section>");
         abrir(contenido, 3, "Foto y ángulos");
         contenido.append("<div class=\"campo-dos-columnas\"><div class=\"campo-imagen\"><div data-mues" + "tra-perfil>")
                 .append(muestra("perfil", ""))

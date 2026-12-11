@@ -35,7 +35,7 @@ test('estado persistido y formularios CSRF usan el endpoint actual sin fórmulas
  const d={...base,editable:true,guardado:true,segmentos:[{...base.segmentos[0],acciones:[{id:31,estado:'HECHA',texto:'Ajustar altura'}]}]};
  const html=ui.render([{titulo:'Postura',analisis:[d]}],'token-seguro');
  assert.ok(html.includes('/sugerencias/31/estado'));assert.ok(html.includes('value="token-seguro"'));
- assert.ok(html.includes('value="HECHA" selected'));assert.ok(html.includes('r40-avance hecha'));
+ assert.ok(html.includes('value="HECHA" aria-pressed="true"'));assert.ok(html.includes('r40-avance hecha'));
  assert.ok(!ui.render(posturas).includes('Agendar reevaluación'));
 });
 test('contrato CSS de una columna, tarjetas móviles y texto sin truncar (la geometría se comprueba en navegador)',()=>{
@@ -77,7 +77,7 @@ function escenarioPestanas(memoria=new Map(),search=''){
  const paneles=Array.from({length:3},()=>({hidden:false}));
  const barra={dataset:{},hidden:true,querySelectorAll(){return botones;}};
  const resultado={clases:new Set(),eventos:{},querySelector(){return barra;},querySelectorAll(){return paneles;},addEventListener(n,f){this.eventos[n]=f;}};
- resultado.classList={add:n=>resultado.clases.add(n)};
+ resultado.classList={toggle:(n,v)=>v?resultado.clases.add(n):resultado.clases.delete(n),add:n=>resultado.clases.add(n)};
  const entorno={location:{pathname:'/evaluaciones/15',search},sessionStorage:{getItem:k=>memoria.get(k)??null,setItem:(k,v)=>memoria.set(k,v)}};
  ui.iniciar({querySelectorAll:()=>[resultado]},entorno);
  return {botones,paneles,barra,resultado,entorno};
@@ -111,4 +111,25 @@ test('guardar el Estado desde Resultado vuelve a Plan sin alterar los envíos de
  assert.ok(js.includes("form.closest('.resultado40')?new URL(location.href):null"));
  assert.ok(js.includes("regreso.searchParams.set('pestana','plan')"));
  assert.ok(js.includes("regreso?.href||r.headers.get('Location')"));
+});
+test('Paso 42 · plan desplegable sin tachados ni filas rojas y resumen compacto',()=>{
+ const html=ui.render(posturas);
+ assert.doesNotMatch(html,/<s>|class="(?:fila42|r40-numero) ROJO"/);
+ assert.match(html,/<ol class="r40-plan-scroll lista42">/);
+ assert.match(html,/class="fila42" aria-expanded="true"/);
+ const s=escenarioPestanas();
+ s.botones[2].eventos.click();
+ assert.ok(s.resultado.clases.has('plan-compacto'));
+ s.botones[0].eventos.click();
+ assert.ok(!s.resultado.clases.has('plan-compacto'));
+});
+
+test('Paso 42 · los clientes MySQL de los lanzadores especifican utf8mb4',()=>{
+ for(const archivo of fs.readdirSync('scripts').filter(n=>/\.(sh|bat)$/.test(n))){
+  const lineas=fs.readFileSync('scripts/'+archivo,'utf8').split(/\r?\n/);
+  for(const linea of lineas){
+   if(/(?:\bmysql(?:dump)?|["'](?:\$MYSQL|%MYSQL%)["'])\s+(?:--?[a-z])/i.test(linea))
+    assert.match(linea,/--default-character-set=utf8mb4/,archivo+' '+linea);
+  }
+ }
 });

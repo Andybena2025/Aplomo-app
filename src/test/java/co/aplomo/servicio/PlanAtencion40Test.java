@@ -90,4 +90,11 @@ class PlanAtencion40Test extends BasePrueba {
             assertEquals(3, plan.proyectar(c).resultado().puntajeFinal());
         }
     }
+    @Test
+    void conservaLaPrimeraAccionDeCadaTexto() {
+        var primera = java.util.Map.<String, Object>of("texto", "Ajustar el apoyo", "id", 3);
+        var repetida = java.util.Map.<String, Object>of("texto", "  AJUSTAR  el apoyo ", "id", 8);
+        assertEquals(java.util.List.of(primera),
+                PlanAtencion40.sinRepetir(java.util.List.of(primera, repetida), a -> a.get("texto").toString()));
+    }
 }

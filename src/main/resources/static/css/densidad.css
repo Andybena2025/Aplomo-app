@@ -75,6 +75,8 @@
  .login-nuevo .login-nosotros h3{font-size:21px;margin-block:4px 8px}
  .login-nuevo .login-pie{padding-top:4px;gap:6px;font-size:13px}
  .login-nuevo .login-pie a{min-height:36px}
+}
+@media screen and (min-width:800px){
  /* Resultado: sin alturas fijas ni recorte; se compacta el contenido real. */
  .resultado40{gap:10px;line-height:1.3}
  .resultado40 .r40-card{padding:14px 18px}
@@ -134,6 +136,8 @@
 }
 @media screen and (min-width:1280px){
  :root body.alineo :is(.btn,button.btn),:root body.login-nuevo .btn{height:42px!important;min-height:42px!important}
+}
+@media screen and (min-width:1000px){
  .r40-principal{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 20px;align-items:center}
  .r40-principal>.r40-posturas{grid-column:2;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr))}
  .r40-principal>.r40-escala{grid-column:1/-1;grid-row:2;margin-bottom:0}
@@ -153,7 +157,7 @@
  .alineo .inicio-columnas .lista-fila{padding-block:8px}
  .alineo .usuarios-roles .card{padding:14px}
 }
-@media screen and (min-width:900px){
+@media screen and (min-width:800px){
  body.modo-enfoque.viendo-resultado:has(form[data-conversacion]) main.wrap{padding-bottom:62px!important;max-width:1280px}
  .modo-enfoque.viendo-resultado .campo-cabecera{padding-block:2px!important;margin-bottom:6px}
  .modo-enfoque.viendo-resultado .campo-progreso{display:flex!important;gap:18px;margin:2px 0!important}
@@ -177,7 +181,7 @@
  .r40-plan:not(:has(form)) th:nth-child(5){width:9%}
  .r40-plan:not(:has(form)) th:nth-child(6){width:12%}
 }
-@media screen and (min-width:900px){
+@media screen and (min-width:800px){
  .modo-enfoque.viendo-resultado .campo-cabecera{display:grid;grid-template-columns:110px minmax(0,1fr);gap:3px 12px}
  .modo-enfoque.viendo-resultado .campo-cabecera>.row{grid-column:1;grid-row:1}
  .modo-enfoque.viendo-resultado .campo-cabecera>.campo-progreso{grid-column:2;grid-row:1;gap:12px}
@@ -210,3 +214,134 @@
 @media screen and (min-width:1280px){
  :root body.alineo .wizfoot [data-agregar-postura]{height:42px!important;min-height:42px!important}
 }
+
+/* Paso 42 · Permiso, Puesto y Resultado */
+#opciones-registro .permiso-opcion::before,#opciones-registro .permiso-opcion::after {content:none!important;display:none!important}
+#opciones-registro .permiso-opcion {display:grid!important;grid-template-columns:24px minmax(0,1fr) 30px;align-items:center;padding:12px!important}
+.permiso-opcion .permiso-icono {grid-column:3;width:30px;height:30px;color:var(--marca)}
+.permiso-opcion .permiso-marca {width:24px;height:24px}
+#opciones-registro .permiso-opcion:is([aria-pressed=true],:has(input:checked)),.permiso-consentimiento:has(input:checked) {background:rgba(227,205,160,.12)!important;border-color:var(--ivory)!important;box-shadow:0 0 0 1px var(--ivory)}
+.permiso-opcion:is([aria-pressed=true],:has(input:checked)) .permiso-marca {background:var(--ivory);border-color:var(--ivory)}
+.permiso-opcion:is([aria-pressed=true],:has(input:checked)) .permiso-marca::before {content:'●';color:var(--ink)}
+.permiso-consentimiento {background:var(--card2);color:var(--ivory)}
+.permiso-consentimiento>input:checked {background:var(--ivory)}
+.permiso-nota {font-size:12.5px;color:var(--muted)}
+.puesto42:has(nav:not([hidden])) {display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px}
+.puesto42 nav,.puesto42 nav button {display:grid;gap:5px}
+.puesto42 nav {align-content:start}
+.puesto42 nav button {grid-template-columns:26px 1fr;align-items:center;text-align:left;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--ivory)}
+.puesto42 nav button b {grid-row:span 2;text-align:center;border:1px solid var(--marca);border-radius:50%;color:var(--marca)}
+.puesto42 nav small {color:var(--muted);overflow-wrap:anywhere}
+.puesto42 nav button[aria-current=true] {border-color:var(--ivory);background:rgba(227,205,160,.12)}
+.puesto42 section>footer {display:flex;justify-content:space-between;align-items:center;padding:10px 0;color:var(--muted)}
+.puesto42 h3 {color:var(--marca)}
+:root body .puesto42 .campo-lista {display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+:root body .puesto42 .campo-condiciones {grid-template-columns:repeat(3,minmax(0,1fr))}
+.puesto42 .trabajador-campos {display:grid;grid-template-columns:150px minmax(0,1fr)}
+.puesto42 .trabajador-campos>:nth-child(-n+3) {grid-column:1/-1}
+@media(max-width:999px){.puesto42:has(nav:not([hidden])){grid-template-columns:minmax(0,1fr)}.puesto42 nav{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){:root body .puesto42 .campo-lista,.puesto42 .trabajador-campos{grid-template-columns:1fr 1fr}.puesto42 .trabajador-campos>*{grid-column:1/-1}}
+.resultado40 .ROJO {--riesgo40:var(--riesgo-rojo-calmo,#C06A62)}
+.resultado40 .AMARILLO {--riesgo40:var(--riesgo-amarillo-calmo,#C2A35C)}
+.resultado40 .VERDE {--riesgo40:var(--riesgo-verde-calmo,#5E9C77)}
+.resultado40 .r40-principal,.resultado40 .r40-segmento {background:var(--card);border-color:var(--line)}
+.resultado40 .r40-segmento>strong,.resultado40 .r40-pesa {color:var(--ivory);border-color:var(--line)}
+.resultado40 .r40-barra {display:none}
+.resultado40 .r40-nivel {color:var(--riesgo40);background:color-mix(in srgb,var(--riesgo40) 14%,transparent);border:1px solid color-mix(in srgb,var(--riesgo40) 45%,transparent)}
+.resultado40 .r40-tramo {border-top:3px solid color-mix(in srgb,var(--riesgo40) 40%,transparent);color:var(--muted)}
+.resultado40 .r40-tramo.actual {border-color:var(--riesgo40);color:var(--ivory)}
+.r40-critica {width:fit-content;border:1px solid var(--marca);padding:0 4px;border-radius:4px}
+.resultado40 .r40-numero {width:25px;height:25px;color:var(--marca);border-color:color-mix(in srgb,var(--marca) 45%,transparent);box-shadow:none}
+.resultado40 .r40-plazo {background:none;border:none;color:var(--ivory)}
+.lista42 {list-style:none;padding:0;margin:0}
+.lista42 li {border-bottom:1px solid var(--line)}
+.fila42 {display:grid;grid-template-columns:26px 9px minmax(80px,.6fr) minmax(0,2fr) auto auto 12px;align-items:center;gap:10px;width:100%;padding:5px 8px;color:var(--muted);background:transparent;border:0;text-align:left}
+.fila42 b,.fila42 strong {color:var(--ivory);font-weight:500}
+.fila42 em {color:var(--marca);font-style:normal}
+.punto42 {display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--riesgo40,var(--muted))}
+.estado42,.contador42 {padding:2px 7px;border-radius:100px}
+.estado42 {--estado:var(--ivory);color:var(--estado);background:color-mix(in srgb,var(--estado) 13%,transparent);border:1px solid color-mix(in srgb,var(--estado) 40%,transparent)}
+.estado42.PENDIENTE {--estado:#C9B8FF}.estado42.EN_PROCESO {--estado:#8FB2FF}
+.estado42::before {content:'';display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:5px}
+.contador42 {background:var(--line);color:var(--muted)}
+.detalle42 {display:flex;align-items:center;justify-content:space-between;padding:5px 12px 10px;gap:8px}
+.detalle42 fieldset {border:0;padding:0;display:flex;gap:4px}
+.detalle42[hidden],.compacta42 {display:none}
+.resultado40 .r40-proyeccion {border:1px dashed var(--line2);background:none;padding:6px}
+@media screen{
+.plan-compacto>.r40-principal,.plan-compacto>.r40-trabajador {display:none}
+.plan-compacto>.compacta42 {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.compacta42 .r40-anillo.compacto {width:42px;height:42px}
+.compacta42 .r40-anillo.mini {width:24px;height:24px;font-size:13px}
+.compacta42 .r40-trabajador {display:contents;color:var(--muted)}
+.compacta42 .r40-trabajador>strong,.compacta42 .r40-trabajador>small {display:none}
+}
+@media(max-width:899px){.fila42{grid-template-columns:26px 9px 1fr auto}.fila42>span:nth-child(4){grid-column:3/-1}.detalle42{flex-wrap:wrap}}
+@media print{.resultado40 .lista42 .detalle42[hidden]{display:block!important}.compacta42,.detalle42 button{display:none!important}}
+.puesto42 nav[hidden],.puesto42 section[hidden]{display:none}
+.puesto42 nav button span{font:600 16px var(--display)}
+.puesto42 nav button.respondida b{background:var(--marca);color:var(--ink)}
+form[data-conversacion] #opciones-tiempo_campo{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+form[data-conversacion] #opciones-tiempo_campo .campo-opcion{min-height:44px;height:auto;padding:5px 5px 5px 32px!important}
+form[data-conversacion] #opciones-tiempo_campo .campo-opcion::before{left:6px;width:18px;height:18px}
+form[data-conversacion] .puesto42 .campo-condiciones input{width:20px;height:20px}
+form[data-conversacion] .puesto42 .campo-condiciones .tour-opcion{min-height:44px!important}
+form[data-conversacion] .permiso-pregunta .permiso-consentimiento>span,
+form[data-conversacion] .permiso-pregunta .permiso-consentimiento .tour-franja,
+form[data-conversacion] .permiso-pregunta .permiso-consentimiento .tour-franja>span{color:var(--ivory)!important;background:transparent!important}
+.permiso-consentimiento .tour-franja>span{font-size:15px}
+.resultado40 .r40-antes strong,.resultado40 .r40-cuerpo figcaption span,.resultado40 .r40-anillo.proyeccion{color:var(--ivory);border-color:var(--line)}
+.resultado40 .r40-anillo.grande{width:78px;height:78px;font-size:40px}
+.r40-tramo:not(.actual) :is(small,strong,span){color:var(--muted)}
+.r40-tramo.actual :is(small,strong,span){color:var(--ivory)}
+@media screen and (min-width:900px){
+ .plan-compacto>.compacta42{flex-wrap:nowrap;font-size:13px}
+ .compacta42 .r40-trabajador>div{display:flex;flex-wrap:wrap;gap:2px}
+ .compacta42 .btn{margin-left:auto}
+}
+@media(max-width:600px){form[data-conversacion] #opciones-tiempo_campo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(scripting:none){form[data-conversacion] [data-paso="2"][hidden],#opciones-tiempo_campo[hidden]{display:block!important}}
+.puesto42 .trabajador-campos {gap:6px;margin:0;padding:8px 12px}
+.puesto42 .trabajador-campos :is(h3,p,label) {margin-block:0}
+:root body .puesto42 .trabajador-opciones button {min-height:44px;padding:5px 6px}
+.resultado40 .fila42 {line-height:1.2;padding-block:3px}
+.resultado40 .compacta42 {grid-column:1/-1}
+@media screen and (min-width:800px) and (max-width:899px){
+ body.modo-enfoque:has(.puesto42)>footer.pie{display:block;position:fixed;bottom:0;height:34px;width:100%;background:var(--bg);z-index:5}
+ body.modo-enfoque:has(.puesto42)>footer.pie .wrap{display:flex;align-items:center;justify-content:space-between;height:34px;padding-block:0;font-size:12px}
+ body.modo-enfoque:has(.puesto42) .wizfoot{bottom:34px}
+ .resultado40 .r40-efectos{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .resultado40 .r40-posturas{grid-template-columns:1fr 1fr}
+ .resultado40 .fila42{grid-template-columns:26px 9px minmax(65px,.6fr) minmax(0,2fr) auto auto 12px}
+ .resultado40 .fila42>span:nth-child(4){grid-column:auto}
+ .resultado40 .r40-desglose-cuerpo{grid-template-columns:140px minmax(0,1fr)}
+}
+@media screen and (min-width:1000px){
+ body.modo-enfoque:has([data-paso="2"]:not([hidden])) main.wrap{width:min(100%,1240px);max-width:1240px}
+ body.modo-enfoque form[data-conversacion] [data-paso="2"]{width:100%;max-width:none}
+ .puesto42 section>footer{padding-block:4px}
+}
+@media screen and (min-width:800px){
+ :root body.alineo .resultado40 .fila42{height:auto!important;min-height:42px!important;white-space:normal;text-align:left}
+ .fila42>span{min-width:0}
+ .resultado40 .r40-trabajador{flex-wrap:wrap}
+ .resultado40 .r40-trabajador small{white-space:normal}
+}
+
+/* Paso 43 · El semáforo de la evaluación comparte tonos con la silueta. */
+.resultado40{--riesgo-verde-vivo:#3FD27A;--riesgo-amarillo-vivo:#FFD23F;--riesgo-rojo-vivo:#FF5A4E}
+.resultado40 .VERDE{--riesgo40:var(--riesgo-verde-vivo)}
+.resultado40 .AMARILLO{--riesgo40:var(--riesgo-amarillo-vivo)}
+.resultado40 .ROJO{--riesgo40:var(--riesgo-rojo-vivo)}
+.resultado40 .r40-nivel{background:color-mix(in srgb,var(--riesgo40) 16%,transparent);border-color:color-mix(in srgb,var(--riesgo40) 55%,transparent)}
+.resultado40 .r40-anillo.grande{color:var(--riesgo40);border:4px solid var(--riesgo40)}
+.resultado40 .r40-cuerpo figcaption span{color:var(--riesgo40)}
+.r40-cuerpo figcaption{flex-wrap:wrap}
+.nota-pregunta{margin:3px 0;grid-column:1/-1;min-width:0;color:var(--muted)}
+.nota-pregunta summary{cursor:pointer;color:var(--marca);font-size:13px}
+.nota-pregunta textarea{display:block;box-sizing:border-box;width:100%;padding:4px 8px;line-height:18px;background:var(--card2);color:var(--ivory);border:1px solid var(--line2);border-radius:6px}
+.nota-pregunta small{display:block;text-align:right;font-size:12px}
+/* Paso 44 · RNF-007: comentario directo de 1 línea que crece hasta 3; el aviso de falta va fuera del botón. */
+.nota-directa{margin:4px 0 0}
+.nota-directa textarea{resize:none;min-height:28px;overflow:hidden;font-size:13px}
+.nota-directa textarea::placeholder{color:var(--muted)}

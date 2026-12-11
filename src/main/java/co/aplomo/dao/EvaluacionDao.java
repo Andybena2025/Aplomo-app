@@ -47,11 +47,11 @@ public final class EvaluacionDao {
             LocalDate fecha) throws SQLException {
         return Sql.insertar(con, "INSERT INTO evaluacion (id_visita,id_puesto,fecha,postura,criterio,motivo,mi" +
                         "nutos_jornada,persona_acepto,registro_fotografico,trabajador_genero,trabajador_edad," +
-                        "trabajador_antiguedad) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", visita,
+                        "trabajador_antiguedad,notas_preguntas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", visita,
                 evaluacion2.puesto(), fecha, evaluacion2.postura(), evaluacion2.criterio(), motivo,
                 evaluacion2.minutos(), evaluacion2.aceptaFotos(),
                 evaluacion2.sinFotos() ? "SIN_REGISTRO_FOTOGRAFICO" : "CON_FOTOS", evaluacion2.trabajador().genero(),
-                evaluacion2.trabajador().edad(), evaluacion2.trabajador().antiguedad());
+                evaluacion2.trabajador().edad(), evaluacion2.trabajador().antiguedad(), evaluacion2.notasPreguntas());
     }
 
     /**
@@ -106,7 +106,7 @@ public final class EvaluacionDao {
                                 fila.getString("registro_fotografico").equals("SIN_REGISTRO_FOTOGRAFICO"),
                                 new co.aplomo.modelo.Trabajador(fila.getString("trabajador_genero"),
                                         Sql.enteroOpcional(fila, "trabajador_edad"),
-                                        fila.getString("trabajador_antiguedad"))),
+                                        fila.getString("trabajador_antiguedad")), fila.getString("notas_preguntas")),
                         fila.getString("responsable"), fila.getString("tipo_puesto")), id);
     }
 

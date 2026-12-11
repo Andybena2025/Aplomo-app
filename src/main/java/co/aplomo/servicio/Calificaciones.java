@@ -131,7 +131,8 @@ public final class Calificaciones {
                             empresa3.numero(), empresa3.salon(), empresa3.area(), empresa3.cargo(),
                             empresa3.tipoCargo(), empresa3.descripcion(), empresa3.postura(), empresa3.motivo(),
                             empresa3.condiciones(), empresa3.fecha(), empresa3.puntaje(),
-                            empresa3.puntaje() == null ? null : riesgo(empresa3.puntaje(), riesgos))).toList();
+                            empresa3.puntaje() == null ? null : riesgo(empresa3.puntaje(), riesgos),
+                            empresa3.notasPreguntas())).toList();
             var pa = deSede(pendientes, sede.id()).stream()
                     .map(empresa4 -> new PendienteResumen(empresa4.id(), empresa4.evaluacion(), empresa4.numero(),
                             empresa4.salon(), empresa4.descripcion(), empresa4.prioridad(), empresa4.estado(),

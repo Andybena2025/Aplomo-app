@@ -80,6 +80,12 @@ public final class PaginasEvaluacion {
     /**
      * Muestra los campos guardados y abre las fotos exclusivamente por su ruta protegida. RNF-011.
      */
+    static String notasEvaluador(String notas) {
+        if (notas == null || notas.isBlank()) return "";
+        return "<section class=notas-evaluador><h3>Notas del evaluador</h3><p>" +
+                escapar(notas).replace("\n", "<br>") + "</p></section>";
+    }
+
     public static String detalle(Sesion sesion, co.aplomo.servicio.Evaluaciones.Consulta consulta,
             List<co.aplomo.dao.AnalisisDao.Resumen> analisis, String aviso) {
         var evaluacion = consulta.ficha();
@@ -104,7 +110,8 @@ public final class PaginasEvaluacion {
         contenido.append("</div><p class=\"texto-notas\">").append(escapar(evaluacion2.observaciones()))
                 .append("</p><span class=\"tag\">")
                 .append(evaluacion2.sinFotos() ? "Sin registro fotográfico" : "La persona aceptó las fotos")
-                .append("</span></section><section class=\"stack\"><h2>Fotos</h2>");
+                .append("</span>").append(notasEvaluador(evaluacion2.notasPreguntas()))
+                .append("</section><section class=\"stack\"><h2>Fotos</h2>");
         if (evaluacion2.sinFotos())
             contenido.append("<p class=\"muted\">Esta evaluación no tiene registro fotográfico.</p>");
         contenido.append("<div class=\"grid2\">");

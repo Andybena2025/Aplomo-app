@@ -17,6 +17,6 @@ trap 'unset MYSQL_PWD db_clave' EXIT
 umask 077
 mkdir -p config/respaldos
 respaldo="config/respaldos/antes_paso38_${db_nombre}_$(date +%Y%m%d_%H%M%S)_${RANDOM}.sql"
-mysqldump -u "$db_admin" --single-transaction --set-gtid-purged=OFF "$db_nombre" > "$respaldo"
-mysql -u "$db_admin" "$db_nombre" < docs/base_de_datos/migracion_paso38.sql
+mysqldump --default-character-set=utf8mb4 -u "$db_admin" --single-transaction --set-gtid-purged=OFF "$db_nombre" > "$respaldo"
+mysql --default-character-set=utf8mb4 -u "$db_admin" "$db_nombre" < docs/base_de_datos/migracion_paso38.sql
 echo "Base actualizada. Respaldo privado: $respaldo"

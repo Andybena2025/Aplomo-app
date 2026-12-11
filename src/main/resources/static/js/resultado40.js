@@ -30,16 +30,18 @@
   });return d+' Z';
  }
  function figura(segmentos){
-  const pref='cuerpo40-'+(++secuencia),d=contorno(),por=new Map(segmentos.map(s=>[s.clave,s]));
+  const pref='cuerpo40-'+(++secuencia),d=contorno();
   const centros={CUELLO:[80,54,12,12],TRONCO:[80,112,26,42],BRAZO:[117,96,11,24],ANTEBRAZO:[122,146,9,18],MUNECA:[126,178,9,12],PIERNAS:[95,232,13,55]};
   let defs='',zonas='';
   Object.entries(centros).forEach(([k,[x,y,rx,ry]])=>{
-   const s=por.get(k),clase=color(s?.color),id=pref+'-'+k;
-   defs+=`<radialGradient id="${id}"><stop stop-color="var(--${clase.toLowerCase()})" stop-opacity=".85"/><stop offset="1" stop-color="var(--${clase.toLowerCase()})" stop-opacity="0"/></radialGradient>`;
+   const parte=segmentos.find(s=>s.clave===k);
+   if(!['VERDE','AMARILLO','ROJO'].includes(parte?.color))return;
+   const tono='var(--riesgo-'+parte.color.toLowerCase()+'-vivo)',id=pref+'-'+k;
+   defs+=`<radialGradient id="${id}"><stop stop-color="${tono}" stop-opacity=".85"/><stop offset="1" stop-color="${tono}" stop-opacity="0"/></radialGradient>`;
    for(const cx of x===80?[x]:[x,160-x])zonas+=`<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id})"/>`;
    if(k==='CUELLO')zonas+=`<ellipse cx="80" cy="28" rx="14" ry="17" fill="url(#${id})"/>`;
   });
-  return `<figure class="r40-cuerpo"><svg viewBox="0 0 160 300" role="img" aria-label="Mapa del riesgo por partes del cuerpo"><defs><linearGradient id="${pref}-marfil" x2="0" y2="1"><stop stop-color="var(--ivory)" stop-opacity=".07"/><stop offset="1" stop-color="var(--ivory)" stop-opacity=".02"/></linearGradient><clipPath id="${pref}-clip"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></clipPath>${defs}</defs><g fill="url(#${pref}-marfil)" stroke="var(--marca)" stroke-width="1.1" stroke-opacity=".75"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></g><g clip-path="url(#${pref}-clip)">${zonas}</g><path d="M80 5V298" stroke="var(--marca)" stroke-width=".7" stroke-dasharray="2 4" opacity=".55"/></svg><figcaption><span class="VERDE">● Bien</span><span class="AMARILLO">● Revisar</span><span class="ROJO">● Pesa más</span></figcaption></figure>`;
+  return `<figure class="r40-cuerpo"><svg viewBox="0 0 160 300" role="img" aria-label="Mapa del riesgo por partes del cuerpo"><defs><linearGradient id="${pref}-marfil" x2="0" y2="1"><stop stop-color="var(--ivory)" stop-opacity=".07"/><stop offset="1" stop-color="var(--ivory)" stop-opacity=".02"/></linearGradient><clipPath id="${pref}-clip"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></clipPath>${defs}</defs><g fill="url(#${pref}-marfil)" stroke="var(--marca)" stroke-width="1.1" stroke-opacity=".75"><path d="${d}"/><ellipse cx="80" cy="28" rx="14" ry="17"/></g><g clip-path="url(#${pref}-clip)">${zonas}</g><path d="M80 5V298" stroke="var(--marca)" stroke-width=".7" stroke-dasharray="2 4" opacity=".55"/></svg><figcaption><span class="VERDE">● Bien (verde)</span><span class="AMARILLO">● Revisar (amarillo)</span><span class="ROJO">● Pesa más (rojo)</span></figcaption></figure>`;
  }
  function trabajador(t){
   if(!t||!Object.keys(t).length)return '';
@@ -51,7 +53,7 @@
   if(!a)return '<span class="r40-estado">'+(datos.seguimientoDisponible===false?'Solo consulta':datos.guardado?'Sin sugerencia registrada':'Pendiente')+'</span>';
   const texto={PENDIENTE:'Pendiente',EN_PROCESO:'En proceso',HECHA:'Hecha'}[a.estado]||'Pendiente';
   if(!datos.editable)return `<span class="r40-estado ${a.estado==='HECHA'?'hecha':''}">${texto}</span>`;
-  return `<form data-sugerencia-form class="r40-avance ${a.estado==='HECHA'?'hecha':''}" method="post" action="/sugerencias/${Number(a.id)}/estado"><input type="hidden" name="csrf" value="${e(csrf)}"><label><span class="${multiples?'r40-cambio-estado':'sr-only'}">${multiples?'Cambio '+(indice+1):'Estado: '+e(a.texto)}</span><select class="input" name="estado" aria-label="Estado: ${e(a.texto)}">${Object.entries({PENDIENTE:'Pendiente',EN_PROCESO:'En proceso',HECHA:'Hecha'}).map(([v,t])=>`<option value="${v}"${a.estado===v?' selected':''}>${t}</option>`).join('')}</select></label><button class="btn sm" type="submit">Guardar estado</button><div data-error-sugerencia role="alert" hidden><span></span><button type="button" class="link" data-cerrar-error>Cerrar</button></div></form>`;
+  return `<form data-sugerencia-form class="r40-avance ${a.estado==='HECHA'?'hecha':''}" method="post" action="/sugerencias/${Number(a.id)}/estado"><input type="hidden" name="csrf" value="${e(csrf)}"><fieldset><legend class="${multiples?'r40-cambio-estado':'sr-only'}">Estado: ${e(a.texto)}</legend>${Object.entries({PENDIENTE:'Pendiente',EN_PROCESO:'En proceso',HECHA:'Hecha'}).map(([v,t])=>`<button class="btn sm" type="submit" name="estado" value="${v}" aria-pressed="${a.estado===v}">${t}</button>`).join('')}</fieldset><div data-error-sugerencia role="alert" hidden><span></span><button type="button" class="link" data-cerrar-error>Cerrar</button></div></form>`;
  }
  function render(posturas,csrf=''){
   const tarjetas=posturas.map(p=>({titulo:p.titulo,datos:[...(p.analisis||[])].sort((a,b)=>b.puntaje-a.puntaje)[0]})).filter(p=>p.datos);
@@ -61,19 +63,33 @@
   const tramos=(d.niveles||[]).map(n=>`<div class="r40-tramo ${color(n.color)} ${d.puntaje>=n.min&&d.puntaje<=n.max?'actual':''}"><strong>${n.min===n.max?n.min:n.min+'–'+n.max}</strong><span>${e(n.accion)}</span><small>${d.puntaje>=n.min&&d.puntaje<=n.max?'▼ Este puesto':'Nivel '+n.nivel}</small></div>`).join('');
   const post=tarjetas.map(p=>`<article class="r40-postura"><div class="r40-postura-cabecera">${anillo(p.datos)}<div><h3>${e(p.titulo)}</h3><span>${etiqueta(p.datos.color)} · Nivel ${e(p.datos.nivel)} de 4</span>${p===critica?'<strong class="r40-critica">MÁS CRÍTICA</strong>':''}</div></div><details class="r40-desglose"><summary>Ver desglose ›</summary><div class="table-scroll">${p.datos.desglose||''}</div></details></article>`).join('');
   const antes=d.anterior==null?'':`<aside class="r40-antes">Evaluación anterior <strong class="${color((d.niveles||[]).find(n=>d.anterior>=n.min&&d.anterior<=n.max)?.color)}">${e(d.anterior)}</strong> → Ahora <strong class="${color(d.color)}">${e(d.puntaje)}</strong></aside>`;
-  const filas=segmentos.map(s=>`<article class="r40-segmento ${color(s.color)}"><div><strong>${e(s.nombre)}</strong>${s.color==='ROJO'?'<span class="r40-pesa">PESA MÁS</span>':''}<p>${e(s.medido)}</p><span class="r40-barra"><i style="width:${Math.max(0,Math.min(100,s.peso*100))}%"></i></span></div><strong>${e(s.puntos)} de ${e(s.maximo)}</strong></article>`).join('');
+  const filas=segmentos.map(s=>`<article class="r40-segmento ${color(s.color)}"><div><i class="punto42 ${color(s.color)}"></i> <strong>${e(s.nombre)}</strong>${s.color==='ROJO'?'<span class="r40-pesa">PESA MÁS</span>':''}<p>${e(s.medido)}</p><span class="r40-barra"><i style="width:${Math.max(0,Math.min(100,s.peso*100))}%"></i></span></div><strong>${e(s.puntos)} de ${e(s.maximo)}</strong></article>`).join('');
   const efectos=segmentos.slice(0,2).map((s,i)=>{const f=EFECTOS[s.clave];return f?`<article>${icono(i)}<h3>${e(f[0])}</h3><p>${e(f[1])}</p></article>`:'';}).join('');
   const plan=segmentos.filter(s=>s.puntos>s.minimo);
-  const rows=plan.map((s,i)=>`<tr class="${color(s.color)}" data-plan-parte="${e(s.clave)}"><td data-label="#"><b class="r40-numero">${i+1}</b></td><td data-label="Parte"><strong>${e(s.nombre)}</strong></td><td data-label="Hoy → Meta"><s>${e(s.medido)}</s><span class="r40-meta">→ ${e(s.meta)}</span></td><td data-label="Cambio en el puesto">${s.acciones?.length>1?'<ol class="r40-cambios">'+s.acciones.map(a=>'<li>'+e(a.texto)+'</li>').join('')+'</ol>':e(s.cambio)}</td><td data-label="Puntos"><s>${e(s.puntos)}</s> → <span class="r40-meta-minima">${e(s.minimo)}</span></td><td data-label="Estado">${s.acciones?.length?s.acciones.map((a,i)=>estado(a,d,csrf,i,s.acciones.length>1)).join(''):estado(null,d,csrf)}</td></tr>`).join('');
   const otras=[...new Map(tarjetas.flatMap(p=>p.datos.otras||[]).map(a=>[a.id,a])).values()];
-  const extras=otras.map((a,i)=>`<tr><td data-label="#">${plan.length+i+1}</td><td data-label="Parte">Otra</td><td data-label="Hoy → Meta">—</td><td data-label="Cambio en el puesto">${e(a.texto)}</td><td data-label="Puntos">No cambia el puntaje</td><td data-label="Estado">${estado(a,d,csrf)}</td></tr>`).join('');
+  const items=[...plan,...otras.map(a=>({nombre:'Otra',cambio:a.texto,acciones:[a]}))];
+  function avance(s){
+   const estados=(s.acciones||[]).map(a=>a.estado);
+   if(estados.length && estados.every(v=>v==='HECHA'))return 'HECHA';
+   return estados.some(v=>v!=='PENDIENTE')?'EN_PROCESO':'PENDIENTE';
+  }
+  const chip=`<span class="r40-nivel ${color(d.color)}">${etiqueta(d.color)} · Nivel ${e(d.nivel)} de 4</span>`;
+  const rows=items.map((s,i)=>{
+   const estadoFila=avance(s),texto={PENDIENTE:'Pendiente',EN_PROCESO:'En proceso',HECHA:'Hecha'}[estadoFila];
+   const acciones=s.acciones||[];
+   const textos=acciones.length?acciones.map(a=>a.texto):s.cambios||[];
+   const cambio=textos.length>1?'<ol>'+textos.map(t=>'<li>'+e(t)+'</li>').join('')+'</ol>':e(textos[0]||s.cambio);
+   return `<li data-plan-parte="${e(s.clave)}"><button type="button" class="fila42" aria-expanded="${i===0}"><b class="r40-numero">${i+1}</b><i class="punto42 ${s.color?color(s.color):''}"></i><strong>${e(s.nombre)}</strong><span>${e(s.medido)} ${s.meta?'<em>→</em> <b>'+e(s.meta)+'</b>':''}</span><span>${s.puntos==null?'No cambia el puntaje':e(s.puntos)+' <em>→</em> <b>'+e(s.minimo)+'</b>'}</span><span class="estado42 ${estadoFila}">${texto}</span><span>›</span></button><div class="detalle42"${i?' hidden':''}><div><small>CAMBIO EN EL PUESTO</small><div>${cambio}</div></div>${d.editable?acciones.map((a,j)=>estado(a,d,csrf,j,acciones.length>1)).join(''):''}</div></li>`;
+  }).join('');
+  const compacta=`<section class="compacta42">${anillo(d,'compacto')}${chip}<strong>${e(d.accion)}</strong>${tarjetas.map(p=>`<span>${anillo(p.datos,'mini')} ${e(p.titulo)}</span>`).join('')}${trabajador(d.trabajador)}<button type="button" class="btn" data-ampliar>Ver resumen completo</button></section>`;
   const faltantes=tarjetas.filter(p=>p.datos.sinSugerencias).map(p=>`<p class="r40-sin-sugerencias">El análisis de ${e(p.titulo)} está guardado. Aún necesita una sugerencia.${p.datos.editable?` <a class="link" href="/sugerencias/nueva?evaluacion=${Number(p.datos.evaluacion)}">Escribir sugerencia ›</a>`:''}</p>`).join('');
-  const pro=d.proyeccion,proyectado=pro?`<div class="r40-proyeccion">${anillo(d,'proyeccion')}<span aria-hidden="true">→</span>${anillo(pro,'proyeccion')}<div><strong>${pro.puntaje<d.puntaje?'Si se cumple el plan, el puesto bajaría a':'Con estos cambios, el puntaje se mantiene en'} ${e(pro.puntaje)} · ${etiqueta(pro.color)}</strong><p>Estimación con la misma actividad y carga; debe confirmarse en una reevaluación.</p></div></div>`:'';
+  const reserva=d.reserva?`<a class="btn" href="${e(d.reserva)}">Agendar reevaluación ›</a>`:'';
+  const pro=d.proyeccion,proyectado=pro?`<div class="r40-proyeccion">${anillo(d,'proyeccion')}<span aria-hidden="true">→</span>${anillo(pro,'proyeccion')}<div><strong>${pro.puntaje<d.puntaje?'Si se cumple el plan, el puesto bajaría a':'Con estos cambios, el puntaje se mantiene en'} ${e(pro.puntaje)} · ${etiqueta(pro.color)}</strong><p>Estimación con la misma actividad y carga; debe confirmarse en una reevaluación.</p></div>${reserva}</div>`:reserva;
   const id='resultado41-'+(++secuencia);
   const titulos=['¿Por qué salió '+d.puntaje+'?','¿Por qué importa?','Plan de atención'];
-  const pestanas=`<div class="r40-pestanas" role="tablist" aria-label="Entender el resultado" hidden>${titulos.map((t,i)=>`<button type="button" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span aria-hidden="true">${i+1}</span>${e(t)}</button>`).join('')}</div>`;
+  const pestanas=`<div class="r40-pestanas" role="tablist" aria-label="Entender el resultado" hidden>${titulos.map((t,i)=>`<button type="button" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}"><span aria-hidden="true">${i+1}</span>${e(t)}${i===2?'<small class="contador42">'+items.length+'</small>':''}</button>`).join('')}</div>`;
   const panel=i=>`role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0"`;
-  return `<div class="resultado40"><section class="r40-card r40-principal ${color(d.color)}"><div class="r40-cabecera">${anillo(d,'grande')}<div><span class="r40-nivel">${etiqueta(d.color)} · Nivel ${e(d.nivel)} de 4</span><h2>${e(d.accion)}</h2><p>${e(significado)}</p></div></div><div class="r40-escala" aria-label="Escala RULA de 1 a 7">${tramos}</div><div class="r40-posturas">${post}</div><p class="hint">El puesto toma el puntaje de la postura más crítica.</p></section>${trabajador(d.trabajador)}${antes}${pestanas}<section class="r40-card" ${panel(0)}><header class="r40-seccion"><span>1</span><div><h2>¿Por qué salió ${e(d.puntaje)}?</h2><p>${e(critica.titulo)} · Lado ${d.lado==='IZQUIERDO'?'izquierdo':'derecho'}</p></div></header><div class="r40-desglose-cuerpo">${figura(segmentos)}<div>${filas}<p class="hint">${d.actividad||d.carga?'Se suma: '+(d.actividad?'actividad muscular +'+e(d.actividad):'')+(d.actividad&&d.carga?' · ':'')+(d.carga?'carga o fuerza +'+e(d.carga):'')+' en ambos grupos.':'Sin incremento por actividad muscular ni carga.'}</p></div></div></section><section class="r40-card" ${panel(1)}><header class="r40-seccion"><span>2</span><h2>¿Por qué importa?</h2></header><div class="r40-efectos">${efectos}<article>${icono(2)}<h3>Con el tiempo</h3><p>Más riesgo de lesiones de músculos y tendones (trastornos musculoesqueléticos).</p></article></div><p class="hint">RULA mide el riesgo de la postura. No es un diagnóstico médico.</p></section><section class="r40-card" ${panel(2)}><header class="r40-seccion"><span>3</span><h2>Plan de atención</h2></header><p class="r40-plazo ${color(d.color)}">Nivel ${etiqueta(d.color).toLowerCase()}: ${e(d.accion)} · ${d.puntaje>=5?'Hacer estos cambios, en orden, antes de seguir trabajando en esta postura.':d.puntaje>=3?'Revisar el puesto y organizar los cambios en este orden.':'Mantener las condiciones y revisar la postura durante la jornada.'}</p>${plan.length||otras.length?`<div class="r40-plan-scroll"><table class="r40-plan"><thead><tr>${['#','Parte','Hoy → Meta','Cambio en el puesto','Puntos','Estado'].map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${rows}${extras}</tbody></table></div>`:`<p>${d.puntaje>2?'Los segmentos ya tienen su puntaje mínimo. Revisa la actividad muscular y la carga con el evaluador.':'Los segmentos ya tienen su puntaje mínimo. Mantén las condiciones del puesto.'}</p>`}${faltantes}${proyectado}${d.reserva?`<a class="btn" href="${e(d.reserva)}">Agendar reevaluación ›</a>`:''}</section></div>`;
+  return `<div class="resultado40">${compacta}<section class="r40-card r40-principal ${color(d.color)}"><div class="r40-cabecera">${anillo(d,'grande')}<div><span class="r40-nivel">${etiqueta(d.color)} · Nivel ${e(d.nivel)} de 4</span><h2>${e(d.accion)}</h2><p>${e(significado)}</p></div></div><div class="r40-escala" aria-label="Escala RULA de 1 a 7">${tramos}</div><div class="r40-posturas">${post}</div><p class="hint">El puesto toma el puntaje de la postura más crítica.</p></section>${trabajador(d.trabajador)}${antes}${pestanas}<section class="r40-card" ${panel(0)}><header class="r40-seccion"><span>1</span><div><h2>¿Por qué salió ${e(d.puntaje)}?</h2><p>${e(critica.titulo)} · Lado ${d.lado==='IZQUIERDO'?'izquierdo':'derecho'}</p></div></header><div class="r40-desglose-cuerpo">${figura(segmentos)}<div>${filas}<p class="hint">${d.actividad||d.carga?'Se suma: '+(d.actividad?'actividad muscular +'+e(d.actividad):'')+(d.actividad&&d.carga?' · ':'')+(d.carga?'carga o fuerza +'+e(d.carga):'')+' en ambos grupos.':'Sin incremento por actividad muscular ni carga.'}</p></div></div></section><section class="r40-card" ${panel(1)}><header class="r40-seccion"><span>2</span><h2>¿Por qué importa?</h2></header><div class="r40-efectos">${efectos}<article>${icono(2)}<h3>Con el tiempo</h3><p>Más riesgo de lesiones de músculos y tendones (trastornos musculoesqueléticos).</p></article></div><p class="hint">RULA mide el riesgo de la postura. No es un diagnóstico médico.</p></section><section class="r40-card" ${panel(2)}><header class="r40-seccion"><span>3</span><h2>Plan de atención</h2></header><div class="r40-plazo">${chip} ${d.puntaje>=5?'Hacer estos cambios, en orden, antes de seguir trabajando en esta postura.':d.puntaje>=3?'Revisar el puesto y organizar los cambios en este orden.':'Mantener las condiciones y revisar la postura durante la jornada.'} <small>${items.filter(s=>avance(s)==='HECHA').length} de ${items.length} hechos</small></div>${items.length?`<ol class="r40-plan-scroll lista42">${rows}</ol>`:`<p>${d.puntaje>2?'Los segmentos ya tienen su puntaje mínimo. Revisa la actividad muscular y la carga con el evaluador.':'Los segmentos ya tienen su puntaje mínimo. Mantén las condiciones del puesto.'}</p>`}${faltantes}${proyectado}</section></div>`;
  }
  // RNF-007/008: mejora progresiva; el HTML base y la impresión mantienen las tres secciones.
  function iniciar(contenedor,entorno=typeof window==='undefined'?{}:window){
@@ -87,6 +103,7 @@
    const clave='alineo:resultado:pestana:'+(entorno.location?.pathname||'')+(parametros.size?'?'+parametros:'');
    const recordar=indice=>{try{entorno.sessionStorage?.setItem(clave,String(indice));}catch(_){}};
    const seleccionar=(indice,enfocar=false)=>{
+    resultado.classList.toggle("plan-compacto",indice===2);
     botones.forEach((b,i)=>{b.setAttribute('aria-selected',String(i===indice));b.tabIndex=i===indice?0:-1;paneles[i].hidden=i!==indice;});
     if(enfocar)botones[indice].focus();
     recordar(indice);
@@ -100,6 +117,15 @@
      const desplazamiento={ArrowRight:1,ArrowLeft:-1}[evento.key];
      if(desplazamiento){evento.preventDefault();seleccionar((i+desplazamiento+3)%3,true);}
      else if(evento.key==='Home'||evento.key==='End'){evento.preventDefault();seleccionar(evento.key==='Home'?0:2,true);}
+    });
+   });
+   resultado.addEventListener('click',evento=>{
+    if(evento.target.closest('[data-ampliar]'))resultado.classList.remove('plan-compacto');
+    const fila=evento.target.closest('.fila42');
+    if(!fila)return;
+    const abrir=fila.getAttribute('aria-expanded')==='false';
+    resultado.querySelectorAll('.fila42').forEach(b=>{
+     b.setAttribute('aria-expanded',String(b===fila&&abrir));b.nextElementSibling.hidden=b!==fila||!abrir;
     });
    });
    resultado.addEventListener('submit',evento=>{

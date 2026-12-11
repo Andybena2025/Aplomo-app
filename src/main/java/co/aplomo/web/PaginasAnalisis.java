@@ -197,7 +197,9 @@ public final class PaginasAnalisis {
                 "=\"/static/js/revision-reglas.js\" defer></script><script src=\"/static/js/r" +
                 "evision-evaluacion.js\" defer></script><script src=\"/static/js/fotos-campo." +
                 "js\" defer></script><script src=\"/static/js/posturas-campo.js\" defer></scr" +
-                "ipt><script src=\"/static/js/galeria-ejemplos.js\" defer></script><script sr" +
+                "ipt><script src=\"/static/js/galeria-ejemplos.js\" defer></script>" +
+                // Paso 44 · RNF-007: avisos de respuesta faltante y comentario directo por parte.
+                "<script src=\"/static/js/falta-campo.js\" defer></script><script sr" +
                 "c=\"/static/js/conversacion-evaluacion.js\" defer></script>" +
                 "<script src=\"/static/js/revision-visual.js\" defer></script>" +
                 "<script src=\"/static/js/aviso-salida.js\" defer></script>";

@@ -35,21 +35,21 @@ if not exist config\db.properties (
 )
 
 set /p MYSQL_PWD=Contrasena del usuario root de MySQL: 
-"%MYSQL%" -u root -e "SELECT 1" >nul 2>nul
+"%MYSQL%" --default-character-set=utf8mb4 -u root -e "SELECT 1" >nul 2>nul
 if errorlevel 1 (
   echo No pude entrar a MySQL. Revisa la contrasena o enciende el servicio "MySQL" en Servicios de Windows.
   pause & exit /b 1
 )
 
-"%MYSQL%" -u root -N -e "SHOW DATABASES" | findstr /x /c:"rula_ergonomia" >nul
+"%MYSQL%" --default-character-set=utf8mb4 -u root -N -e "SHOW DATABASES" | findstr /x /c:"rula_ergonomia" >nul
 if errorlevel 1 (
   echo Creando la base rula_ergonomia (primera vez^)...
-  "%MYSQL%" -u root < docs\base_de_datos\Script_MySQL_RULA.sql
+  "%MYSQL%" --default-character-set=utf8mb4 -u root < docs\base_de_datos\Script_MySQL_RULA.sql
   echo Base creada.
 ) else (
   echo La base rula_ergonomia ya existe: no la toco.
 )
-"%MYSQL%" -u root rula_ergonomia < docs\base_de_datos\datos_sugerencias.sql
+"%MYSQL%" --default-character-set=utf8mb4 -u root rula_ergonomia < docs\base_de_datos\datos_sugerencias.sql
 set MYSQL_PWD=
 
 echo.

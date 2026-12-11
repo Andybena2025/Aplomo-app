@@ -20,6 +20,13 @@
   }
   return elegido==='IZQUIERDO'?'IZQUIERDO':'DERECHO';
  }
+ function brazoAutomatico(mira){
+  const lado={Derecho:'Derecho',Izquierdo:'Izquierdo',DERECHO:'Derecho',IZQUIERDO:'Izquierdo'}[mira];
+  if(!lado)return {chip:'Automático · elige un lado',ayuda:'Toca Derecho o Izquierdo para indicar el brazo que hace el esfuerzo.'};
+  const derecho=lado==='Derecho';
+  return {chip:'Automático · '+lado,ayuda:'ALINEO eligió el brazo '+lado.toLowerCase()+
+   ' porque la persona mira hacia la '+(derecho?'derecha':'izquierda')+'. ¿Es correcto? Si no, toca '+(derecho?'Izquierdo':'Derecho')+'.'};
+ }
  function avisoLado(anterior,actual){return anterior&&anterior!==actual?'Esta foto muestra el lado '+(actual==='DERECHO'?'derecho':'izquierdo')+'; lo ajustamos.':'';}
  function mismoLado(tareas,modo){return modo==='AMBOS'&&tareas.length>1&&tareas[0].analisis?.lado===tareas[1].analisis?.lado?'Esta foto muestra el mismo lado que la primera. Sube una del otro lado, o sigue solo con este brazo.':'';}
  function modoPostura(postura){return postura.modoLado||'AUTO';}
@@ -28,5 +35,5 @@
  function tocarApoyoPies(estado,marcada){return {...estado,marcada:!!marcada,tocada:true,sugerida:false};}
  function ordenGuardado(posturas){return [...posturas].sort((a,b)=>(a.puntaje||0)-(b.puntaje||0));}
  async function guardarPendientes(posturas,enviar){for(let i=0;i<posturas.length;i++){const p=posturas[i];if(p.guardada)continue;try{const ruta=await enviar(p,i);if(!/^\/evaluaciones\/\d+(?:\?|$)/.test(ruta||''))throw new Error('No pudimos confirmar el guardado.');p.guardada=ruta;}catch(e){const cantidad=posturas.filter(p=>p.guardada).length;throw new Error((cantidad?'Ya se guardaron '+cantidad+' de '+posturas.length+' posturas. ':'')+e.message);}}}
- return {nuevoApoyoPies,proponerApoyoPies,tocarApoyoPies,ladoFoto,avisoLado,mismoLado,modoPostura,plan,descripcion,aviso,ajustes,sugerenciaAutomatica,critica,retirarFoto,puntosBrazo,estadoSeguir,ordenGuardado,guardarPendientes};
+ return {brazoAutomatico,nuevoApoyoPies,proponerApoyoPies,tocarApoyoPies,ladoFoto,avisoLado,mismoLado,modoPostura,plan,descripcion,aviso,ajustes,sugerenciaAutomatica,critica,retirarFoto,puntosBrazo,estadoSeguir,ordenGuardado,guardarPendientes};
 });
