@@ -292,6 +292,30 @@ public final class Router implements HttpHandler {
     }
 
     /**
+     * Migración a Spring Boot, paso 7 (RF-014 a RF-023, RNF-006, RF-002): Spring decide la evaluación guiada y
+     * las fotos. Un Usuario nunca ve fotos y sin sesión una foto da "Acceso denegado", igual que antes.
+     */
+    public void evaluaciones(HttpExchange intercambio) throws IOException {
+        proteger(intercambio, () -> {
+            String ruta = intercambio.getRequestURI().getPath(), metodo = intercambio.getRequestMethod();
+            String id = cookie(intercambio);
+            Sesion sesion = sesionActual(intercambio, id);
+            if (sesion == null || sesion.cuenta() == null) {
+                sinSesion(intercambio, sesion, id, ruta);
+                return;
+            }
+            // RF-024: la lista /evaluaciones y el detalle del Usuario se atienden como consulta.
+            if (metodo.equals("GET") && consultas.atender(intercambio, sesion)) return;
+            Permisos.trabajo(sesion.cuenta());
+            if (sesion.cuenta().temporal()) {
+                redirigir(intercambio, "/cuenta/contrasena");
+                return;
+            }
+            evaluaciones.atender(intercambio, sesion);
+        });
+    }
+
+    /**
      * Sesión vigente de la petición: vence por inactividad y se cierra si la cuenta cambió (RF-001b, RF-002).
      */
     private Sesion sesionActual(HttpExchange intercambio, String id) throws SQLException {
