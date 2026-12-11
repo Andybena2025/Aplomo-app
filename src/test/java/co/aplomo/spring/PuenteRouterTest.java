@@ -32,11 +32,25 @@ class PuenteRouterTest {
     @AfterAll
     static void detener() {
         if (contexto != null) contexto.close();
+        // Al apagar Spring, Conexion vuelve a conexiones sueltas para las demás pruebas.
+        try (var conexion = co.aplomo.db.Conexion.obtener()) {
+            assertTrue(!conexion.toString().startsWith("HikariProxyConnection"));
+        } catch (java.sql.SQLException error) {
+            throw new AssertionError(error);
+        }
     }
 
     private HttpResponse<String> get(String ruta) throws Exception {
         return CLIENTE.send(HttpRequest.newBuilder(URI.create(raiz + ruta)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void lasConexionesSalenDelPool() throws Exception {
+        try (var conexion = co.aplomo.db.Conexion.obtener()) {
+            assertTrue(conexion.isValid(2));
+            assertTrue(conexion.toString().startsWith("HikariProxyConnection"), conexion.toString());
+        }
     }
 
     @Test

@@ -25,6 +25,31 @@ public class AlineoSpring {
     }
 
     /**
+     * Pool de conexiones a MySQL con los mismos datos de config/db.properties (migración, paso 3, RNF-001).
+     */
+    @Bean(destroyMethod = "close")
+    public com.zaxxer.hikari.HikariDataSource fuenteDatos() {
+        var config = new com.zaxxer.hikari.HikariConfig();
+        config.setJdbcUrl(co.aplomo.config.Config.url());
+        config.setUsername(co.aplomo.config.Config.usuario());
+        config.setPassword(co.aplomo.config.Config.clave());
+        config.setDriverClassName("com.mysql.cj.jdbc.Driver");
+        config.setMaximumPoolSize(10);
+        config.setPoolName("alineo");
+        var fuente = new com.zaxxer.hikari.HikariDataSource(config);
+        co.aplomo.db.Conexion.usarPool(fuente);
+        return fuente;
+    }
+
+    /**
+     * Al apagar Spring, las conexiones vuelven a abrirse sueltas antes de cerrar el pool (RNF-001).
+     */
+    @org.springframework.context.event.EventListener(org.springframework.context.event.ContextClosedEvent.class)
+    public void soltarPool() {
+        co.aplomo.db.Conexion.usarPool(null);
+    }
+
+    /**
      * Inicia Spring Boot en el puerto pedido, escuchando en toda la red local.
      */
     public static ConfigurableApplicationContext iniciar(int puerto, String... args) {
