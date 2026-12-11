@@ -1,11 +1,11 @@
-# Arquitectura (propuesta para Java sin frameworks)
+# Arquitectura (Java; migrando a Spring Boot desde el 30 nov 2026)
 
 ## Tecnología
 
 - **Java 17+**, proyecto **Maven** abierto en IntelliJ IDEA.
-- **Servidor web:** `com.sun.net.httpserver.HttpServer` (viene con el JDK). Puerto 8080.
+- **Servidor web:** `com.sun.net.httpserver.HttpServer` (viene con el JDK). Puerto 8080. Se reemplaza por Spring Boot paso a paso (ver "Migración a Spring Boot" al final).
 - **Base de datos:** MySQL 8 con el script `docs/base_de_datos/Script_MySQL_RULA.sql`. Acceso con **JDBC** y `PreparedStatement`.
-- **Dependencias** (las únicas): `com.mysql:mysql-connector-j`, `org.mindrot:jbcrypt` y `org.junit.jupiter:junit-jupiter` (solo pruebas).
+- **Dependencias** (hasta el paso 2 de la migración): `com.mysql:mysql-connector-j`, `org.mindrot:jbcrypt` y `org.junit.jupiter:junit-jupiter` (solo pruebas).
 - **Interfaz:** páginas HTML generadas por el servidor + un CSS propio (copiado del mock) + JavaScript puro para el canvas de puntos, los filtros de tablas y los mensajes.
 
 ## Capas (RNF-011: datos, cálculo RULA e interfaz separados)
@@ -79,3 +79,43 @@ Cada creación y cada cambio de estado de reserva, visita, evaluación y anális
 - RF-029 sigue fuera de alcance: no hay registro libre.
 
 Mi agenda: GET /agenda (A/E), semana de Bogotá o mes, lunes primero, canceladas opcionales, cruce solo informativo. Administrador en solo lectura con filtro de Evaluador, Evaluador con Nueva reserva. Notas de hasta 500 caracteres solo A/E y acuse Entendido con CSRF. Mis evaluaciones: GET /mis-evaluaciones solo E; autor tomado de la primera bitácora CREAR de evaluacion.
+
+## Migración a Spring Boot (aprobada por Andy, 30 nov 2026)
+
+**Idea:** no se reescribe la app. Spring Boot la envuelve y cada sección pasa a Spring una por una. La app funciona igual después de cada paso.
+
+**Tecnología elegida:** Spring Boot 3 con Spring Web + Spring JDBC. Sin JPA/Hibernate, sin Spring Security por ahora, sin Thymeleaf, sin React ni Bootstrap.
+
+**Se mantiene igual**
+
+- HTML, CSS y JS (estética Obsidian & Ivory, tipografías y componentes).
+- El esquema MySQL (`Script_MySQL_RULA.sql`) y los DAOs con `PreparedStatement`.
+- El motor RULA (`MotorRula`, `PuntuadorSegmentos`, `MedidorAngulos`, `TablasRula`), NEUTRO = 5° y las tablas leídas de MySQL.
+- Zona horaria `America/Bogota`.
+- jBCrypt, sesión de 30 min, bloqueo tras 5 intentos por 15 min, contraseña temporal y CSRF en cada POST.
+- La carpeta de fotos (nombre aleatorio; la base guarda solo la ruta) y los permisos por rol revisados en el servidor.
+
+**Pasos (uno a la vez, con el OK de Andy)**
+
+| Paso | Qué se hace | Cómo se comprueba |
+|---|---|---|
+| 1 | Línea base: contar pruebas y actualizar esta regla en CLAUDE.md, AGENTS.md y aquí | Mismas pruebas que antes |
+| 2 | Envoltura Spring: Spring Boot arranca y entrega cada petición al `Router` actual | La app se ve igual en localhost:8080; los lanzadores y Docker siguen funcionando |
+| 3 | Pool de conexiones: `Conexion` pide las conexiones a un `DataSource` de Spring | Todas las pruebas en verde |
+| 4 | Ingreso y Mi cuenta pasan a `@Controller` | Pruebas HTTP de ingreso y cuenta en verde |
+| 5 | Empresas y Usuarios | Pruebas de esas secciones en verde |
+| 6 | Reservas, Agenda y Visitas | Pruebas de esas secciones en verde |
+| 7 | Evaluación y fotos (las más delicadas, van al final) | Pruebas de evaluación y fotos en verde |
+| 8 | Quitar el `Router` y la envoltura; `HttpPrueba` arranca Spring | Toda la suite en verde |
+
+**Riesgos que hay que cubrir**
+
+- Spring limita las subidas a 1 MB por defecto: hay que permitir 10 fotos de 5 MB.
+- Las pruebas deshacen los cambios de la base al terminar cada una: debe seguir así con Spring.
+- Los lanzadores del iMac y del MacBook Air, y Docker, deben arrancar el nuevo jar.
+- La sesión, los permisos y el CSRF pasan a un `HandlerInterceptor` y se siguen revisando en cada petición.
+
+**Línea base (paso 1, 11 dic 2026, main `16db245`)**
+
+- Maven: 1196 pruebas, 1193 aprobadas. Las 3 que fallan dependen del entorno, no del código: `DemoTest` (depende de la fecha: la demo se armó para el 27 nov), `DemoReinicio29Test` (usa la cuenta root de MySQL) y `ConexionTest` (abre un segundo proceso con otra configuración).
+- JS (`node --test scripts/qa_*.cjs`): 198 de 198.

@@ -95,7 +95,7 @@ Base de datos: `docs/base_de_datos/Script_MySQL_RULA.sql` (24 tablas, base `rula
 4. **RULA:** tolerancia NEUTRO = 5° del mock (muñeca ≤5° = 1, tronco ≤5° = 1, cuello y tronco con ≤5° hacia atrás = flexión). El cálculo vive solo en `MotorRula` / `PuntuadorSegmentos` / `MedidorAngulos` / `TablasRula`; las tablas se leen de MySQL. Lo que se guarda lo calcula el servidor.
 5. **Roles (Paso 24):** Administrador maestro; Evaluador trabaja en empresas asignadas sin crear empresas ni activar/desactivar; Usuario consulta sus empresas, resultados Finalizados y sin fotos. Alcance en cuenta_empresa; permisos en rutas y servicios.
 6. **Seguridad:** `PreparedStatement` siempre, HTML escapado, CSRF en cada POST, bcrypt, fotos con nombre aleatorio en `fotos/` (en `.gitignore`), nunca subir `config/db.properties`.
-7. **Tecnologías:** solo Java 17+, HttpServer del JDK, JDBC, MySQL, jBCrypt, JUnit 5, HTML/CSS/JS puro. Sin frameworks ni librerías nuevas.
+7. **Tecnologías:** Java 17+, MySQL, JDBC con `PreparedStatement`, jBCrypt, JUnit 5, HTML/CSS/JS puro. **Migración aprobada a Spring Boot 3** (Spring Web + Spring JDBC), paso a paso según `docs/05_arquitectura.md` ("Migración a Spring Boot"). Sin JPA/Hibernate, sin Spring Security por ahora, sin Thymeleaf, sin React ni Bootstrap. Ninguna otra librería nueva sin preguntar.
 8. **Pruebas** en la base `rula_ergonomia_pruebas`, nunca en la real. Todo en `America/Bogota`.
 9. **NUNCA escribas que "Andy decidió/confirmó/aprobó"** algo que no dijo en el chat. Si algo no está en los docs o hay contradicción, PREGUNTA antes de hacerlo.
 10. **Nunca digas que algo "funciona" o "se ve igual al mock" sin haberlo comprobado.** Si no pudiste verlo, dilo.
