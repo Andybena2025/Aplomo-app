@@ -115,6 +115,8 @@ Mi agenda: GET /agenda (A/E), semana de Bogotá o mes, lunes primero, canceladas
 - Los lanzadores del iMac y del MacBook Air, y Docker, deben arrancar el nuevo jar.
 - La sesión, los permisos y el CSRF pasan a un `HandlerInterceptor` y se siguen revisando en cada petición.
 
+**Estado (11 dic 2026):** pasos 1 a 8 hechos y unidos a main (PR #14 a #21). Todas las pruebas HTTP pasan por Spring (`soporte/ServidorPrueba`). Mejora opcional futura: que los manejadores `*Web` reciban `HttpServletRequest` en lugar del adaptador `IntercambioServlet`, y pasar la sesión a un `HandlerInterceptor`.
+
 **Línea base (paso 1, 11 dic 2026, main `16db245`)**
 
 - Maven: 1196 pruebas, 1193 aprobadas. Las 3 que fallan dependen del entorno, no del código: `DemoTest` (depende de la fecha: la demo se armó para el 27 nov), `DemoReinicio29Test` (usa la cuenta root de MySQL) y `ConexionTest` (abre un segundo proceso con otra configuración).

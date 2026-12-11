@@ -7,7 +7,6 @@ import co.aplomo.seguridad.Sesiones;
 import co.aplomo.seguridad.Sesiones.Sesion;
 import co.aplomo.servicio.Autenticacion;
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpsExchange;
 
 import java.io.IOException;
@@ -21,7 +20,7 @@ import java.util.Map;
 /**
  * RF-001a a RF-002, RNF-004: rutas con autorización central, CSRF y mensajes sin detalles SQL.
  */
-public final class Router implements HttpHandler {
+public final class Router {
     private static final String COOKIE = "APLOMO_SESION";
     private final Autenticacion auth;
     private final Sesiones sesiones;
@@ -123,8 +122,9 @@ public final class Router implements HttpHandler {
 
     /**
      * Revisa la sesión antes de atender cualquier ruta interna (RF-002).
+     * Migración a Spring Boot, paso 8: atiende lo que ningún controlador propio decide (inicio, ayuda, nosotros,
+     * calificaciones e informes, sugerencias, pendientes, archivo, solicitudes de acceso, demo, estáticos y 404).
      */
-    @Override
     public void handle(HttpExchange intercambio) throws IOException {
         proteger(intercambio, () -> atender(intercambio));
     }
@@ -384,10 +384,6 @@ public final class Router implements HttpHandler {
         String id = cookie(intercambio);
         Sesion sesion = sesionActual(intercambio, id);
         if (solicitudesAcceso.publica(intercambio, sesion)) return;
-        if (ruta.equals("/login")) {
-            acceso.ingresar(intercambio, sesion);
-            return;
-        }
         if (ruta.equals("/ayuda") && metodo.equals("GET")) {
             enviar(intercambio, 200, PaginasAyuda.pagina(sesion != null && sesion.cuenta() != null ? sesion : null,
                     evaluaciones.servicio().ayuda().consultar(sesion == null ? null : sesion.cuenta()),
@@ -399,15 +395,7 @@ public final class Router implements HttpHandler {
             return;
         }
         if (metodo.equals("GET") && solicitudesAcceso.atender(intercambio, sesion, Map.of())) return;
-        if (metodo.equals("GET") && avisos.atender(intercambio, sesion, Map.of())) return;
-        if (metodo.equals("GET") && solicitudesVisita.atender(intercambio, sesion, Map.of())) return;
-        if (metodo.equals("GET") && agenda.atender(intercambio, sesion, Map.of())) return;
         if (archivo.atender(intercambio, sesion)) return;
-        if (ruta.equals("/empresas") && metodo.equals("GET")) {
-            if (sesion.cuenta().temporal()) redirigir(intercambio, "/cuenta/contrasena");
-            else empresas.atender(intercambio, sesion, Map.of());
-            return;
-        }
         if (consultas.atender(intercambio, sesion)) return;
         if (ruta.startsWith("/evaluaciones") || ruta.startsWith("/fotos/")) {
             Permisos.trabajo(sesion.cuenta());
@@ -421,22 +409,10 @@ public final class Router implements HttpHandler {
         Map<String, String> parametros2 = metodo.equals("POST") ? formulario(intercambio) : Map.of();
         if (metodo.equals("POST")) exigirCsrf(sesion, parametros2);
         if (solicitudesAcceso.atender(intercambio, sesion, parametros2)) return;
-        if (avisos.atender(intercambio, sesion, parametros2)) return;
-        if (solicitudesVisita.atender(intercambio, sesion, parametros2)) return;
-        if (agenda.atender(intercambio, sesion, parametros2)) return;
-        if (ruta.equals("/logout")) {
-            acceso.cerrar(intercambio, sesion);
-            return;
-        }
         if (sesion.cuenta().temporal() && !ruta.equals("/cuenta/contrasena")) {
             redirigir(intercambio, "/cuenta/contrasena");
             return;
         }
-        if (ruta.equals("/cuenta/contrasena")) {
-            acceso.contrasena(intercambio, sesion, parametros2);
-            return;
-        }
-        if (cuenta.atender(intercambio, sesion, parametros2)) return;
         if (ruta.equals("/demo/evaluacion")) {
             demo.atender(intercambio, sesion, parametros2);
             return;
@@ -448,26 +424,6 @@ public final class Router implements HttpHandler {
         }
         if (ruta.equals("/pendientes") || ruta.startsWith("/pendientes/")) {
             pendientes.atender(intercambio, sesion, parametros2);
-            return;
-        }
-        if (ruta.equals("/usuarios") || ruta.startsWith("/usuarios/")) {
-            Permisos.administrador(sesion.cuenta());
-            usuarios.atender(intercambio, sesion, parametros2);
-            return;
-        }
-        if (ruta.equals("/empresas") || ruta.startsWith("/empresas/") || ruta.startsWith("/sedes/") ||
-                ruta.startsWith("/salones/") || ruta.startsWith("/areas/") || ruta.startsWith("/cargos/") ||
-                ruta.startsWith("/puestos/")) {
-            empresas.atender(intercambio, sesion, parametros2);
-            return;
-        }
-        if (ruta.equals("/visitas") || ruta.startsWith("/visitas/") ||
-                ruta.matches("/reservas/[1-9][0-9]*/iniciar-visita")) {
-            visitas.atender(intercambio, sesion, parametros2);
-            return;
-        }
-        if (ruta.equals("/reservas") || ruta.startsWith("/reservas/")) {
-            reservas.atender(intercambio, sesion, parametros2);
             return;
         }
         if (ruta.startsWith("/fotos/")) {
