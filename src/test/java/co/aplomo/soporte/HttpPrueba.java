@@ -2,13 +2,11 @@ package co.aplomo.soporte;
 
 import co.aplomo.web.Router;
 import co.aplomo.seguridad.Sesiones;
-import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
 import java.net.CookieManager;
 import java.net.CookiePolicy;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -26,26 +24,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public abstract class HttpPrueba extends BasePrueba {
     @org.junit.jupiter.api.io.TempDir
     protected java.nio.file.Path carpetaFotos;
-    protected HttpServer servidor;
+    protected ServidorPrueba servidor;
     protected HttpClient cliente;
     protected String raiz;
 
     @BeforeEach
     void abrirServidor() throws Exception {
-        servidor = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        // Migración a Spring Boot, paso 4: las pruebas HTTP pasan por Spring (controladores + Router).
+        servidor = ServidorPrueba.compartido();
         servidor.createContext("/",
                 new Router(auth, new Sesiones(reloj), servicioUsuarios(), new co.aplomo.servicio.Empresas(tx),
                         new co.aplomo.servicio.Reservas(tx, reloj), new co.aplomo.servicio.Visitas(tx, reloj),
                         new co.aplomo.servicio.Evaluaciones(tx, reloj, new co.aplomo.servicio.Fotos(carpetaFotos),
                                 new co.aplomo.dao.BitacoraDao())));
-        servidor.start();
-        raiz = "http://localhost:" + servidor.getAddress().getPort();
+        raiz = "http://localhost:" + servidor.puerto();
         cliente = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
 
     @AfterEach
     void cerrarServidor() {
-        if (servidor != null) servidor.stop(0);
+        if (servidor != null) servidor.removeContext("/");
     }
 
     protected co.aplomo.servicio.Usuarios servicioUsuarios() {

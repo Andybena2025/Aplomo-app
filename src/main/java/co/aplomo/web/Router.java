@@ -126,12 +126,27 @@ public final class Router implements HttpHandler {
      */
     @Override
     public void handle(HttpExchange intercambio) throws IOException {
+        proteger(intercambio, () -> atender(intercambio));
+    }
+
+    /**
+     * Una acción de ruta que puede fallar con errores de entrada/salida o de base de datos. RNF-011.
+     */
+    @FunctionalInterface
+    private interface Accion {
+        void ejecutar() throws IOException, SQLException;
+    }
+
+    /**
+     * Encabezados de seguridad y mensajes de error sin detalles técnicos para cualquier ruta (RF-002, RNF-007).
+     */
+    private void proteger(HttpExchange intercambio, Accion accion) throws IOException {
         intercambio.getResponseHeaders().set("Cache-Control", "no-store");
         intercambio.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         intercambio.getResponseHeaders().set("Referrer-Policy", "same-origin");
         intercambio.getResponseHeaders().set("X-Frame-Options", "DENY");
         try {
-            atender(intercambio);
+            accion.ejecutar();
         } catch (SecurityException error) {
             enviar(intercambio, 403, Html.pagina("Acceso denegado", Html.aviso(error.getMessage(), false), null));
         } catch (IllegalArgumentException error2) {
@@ -146,6 +161,88 @@ public final class Router implements HttpHandler {
         } finally {
             intercambio.close();
         }
+    }
+
+    /**
+     * Migración a Spring Boot, paso 4 (RF-001a): Spring decide la ruta GET/POST /login y la atiende aquí.
+     */
+    public void login(HttpExchange intercambio) throws IOException {
+        proteger(intercambio, () -> acceso.ingresar(intercambio, sesionActual(intercambio, cookie(intercambio))));
+    }
+
+    /**
+     * Migración a Spring Boot, paso 4 (RF-001b, RF-001c, RF-002): Spring decide /logout, /cuenta y /cuenta/...;
+     * aquí se exige sesión, CSRF en POST y el cambio de contraseña temporal, igual que antes.
+     */
+    public void cuenta(HttpExchange intercambio) throws IOException {
+        proteger(intercambio, () -> {
+            String id = cookie(intercambio), ruta = intercambio.getRequestURI().getPath();
+            String metodo = intercambio.getRequestMethod();
+            Sesion sesion = sesionActual(intercambio, id);
+            if (sesion == null || sesion.cuenta() == null) {
+                sinSesion(intercambio, sesion, id, ruta);
+                return;
+            }
+            Map<String, String> parametros2 = metodo.equals("POST") ? formulario(intercambio) : Map.of();
+            if (metodo.equals("POST")) exigirCsrf(sesion, parametros2);
+            if (ruta.equals("/logout")) {
+                acceso.cerrar(intercambio, sesion);
+                return;
+            }
+            if (sesion.cuenta().temporal() && !ruta.equals("/cuenta/contrasena")) {
+                redirigir(intercambio, "/cuenta/contrasena");
+                return;
+            }
+            if (ruta.equals("/cuenta/contrasena")) {
+                acceso.contrasena(intercambio, sesion, parametros2);
+                return;
+            }
+            if (cuenta.atender(intercambio, sesion, parametros2)) return;
+            enviar(intercambio, 404, Html.pagina("Página no disponible", "<a href=\"/\">Volver al inicio</a>", sesion));
+        });
+    }
+
+    /**
+     * Sesión vigente de la petición: vence por inactividad y se cierra si la cuenta cambió (RF-001b, RF-002).
+     */
+    private Sesion sesionActual(HttpExchange intercambio, String id) throws SQLException {
+        String ruta = intercambio.getRequestURI().getPath(), metodo = intercambio.getRequestMethod();
+        // RF-033: actualizar una conversación en segundo plano no prolonga la sesión.
+        boolean sondeoAgenda = "1".equals(intercambio.getRequestHeaders().getFirst("X-Alineo-Sondeo")) &&
+                ruta.matches("/agenda/(citas|evaluadores)/[1-9][0-9]*(/leidos)?") &&
+                (metodo.equals("GET") || metodo.equals("POST") && ruta.endsWith("/leidos"));
+        Sesion sesion = (ruta.equals("/notas/nuevas") || ruta.equals("/avisos/nuevos") || sondeoAgenda) ?
+                sesiones.consultar(id) : sesiones.obtener(id);
+        if (sesion != null && sesion.cuenta() != null) {
+            Cuenta cuenta2 = auth.actual(sesion.cuenta().id());
+            if (!vigente(sesion.cuenta(), cuenta2)) {
+                sesiones.cerrar(id);
+                sesion = null;
+            }
+        }
+        if (metodo.equals("GET") && sesion != null && sesion.cuenta() != null &&
+                sesion.cuenta().rol() == Cuenta.Rol.USUARIO && !sesion.cuenta().temporal()) {
+            var empresasVisibles = empresasCabecera.listar(sesion.cuenta());
+            if (empresasVisibles.size() == 1)
+                sesion = new Sesion(sesion.id(), sesion.csrf(), sesion.cuenta(), sesion.ultimoAcceso(),
+                        empresasVisibles.get(0).nombre());
+        }
+        return sesion;
+    }
+
+    /**
+     * Sin sesión: fotos denegadas, sondeos con JSON y el resto al ingreso (RF-001b, RNF-006, RNF-007).
+     */
+    private static void sinSesion(HttpExchange intercambio, Sesion sesion, String id, String ruta) throws IOException {
+        // RF-001b, RNF-007: un formulario anónimo vigente no es una sesión cerrada.
+        if (ruta.startsWith("/fotos/")) throw new SecurityException("Acceso denegado.");
+        if (ruta.equals("/avisos/nuevos") || ruta.equals("/notas/nuevas")) {
+            responder(intercambio, 401, "application/json; charset=UTF-8", "{\"sesion\":\"vencida\"}");
+            return;
+        }
+        boolean vencida = sesion == null && id != null;
+        if (vencida) ponerCookie(intercambio, "");
+        redirigir(intercambio, vencida ? "/login?inactividad=1" : "/login");
     }
 
     private void atender(HttpExchange intercambio) throws IOException, SQLException {
@@ -172,26 +269,7 @@ public final class Router implements HttpHandler {
             return;
         }
         String id = cookie(intercambio);
-        // RF-033: actualizar una conversación en segundo plano no prolonga la sesión.
-        boolean sondeoAgenda = "1".equals(intercambio.getRequestHeaders().getFirst("X-Alineo-Sondeo")) &&
-                ruta.matches("/agenda/(citas|evaluadores)/[1-9][0-9]*(/leidos)?") &&
-                (metodo.equals("GET") || metodo.equals("POST") && ruta.endsWith("/leidos"));
-        Sesion sesion = (ruta.equals("/notas/nuevas") || ruta.equals("/avisos/nuevos") || sondeoAgenda) ?
-                sesiones.consultar(id) : sesiones.obtener(id);
-        if (sesion != null && sesion.cuenta() != null) {
-            Cuenta cuenta2 = auth.actual(sesion.cuenta().id());
-            if (!vigente(sesion.cuenta(), cuenta2)) {
-                sesiones.cerrar(id);
-                sesion = null;
-            }
-        }
-        if (metodo.equals("GET") && sesion != null && sesion.cuenta() != null &&
-                sesion.cuenta().rol() == Cuenta.Rol.USUARIO && !sesion.cuenta().temporal()) {
-            var empresasVisibles = empresasCabecera.listar(sesion.cuenta());
-            if (empresasVisibles.size() == 1)
-                sesion = new Sesion(sesion.id(), sesion.csrf(), sesion.cuenta(), sesion.ultimoAcceso(),
-                        empresasVisibles.get(0).nombre());
-        }
+        Sesion sesion = sesionActual(intercambio, id);
         if (solicitudesAcceso.publica(intercambio, sesion)) return;
         if (ruta.equals("/login")) {
             acceso.ingresar(intercambio, sesion);
@@ -204,16 +282,7 @@ public final class Router implements HttpHandler {
             return;
         }
         if (sesion == null || sesion.cuenta() == null) {
-
-            // RF-001b, RNF-007: un formulario anónimo vigente no es una sesión cerrada.
-            if (ruta.startsWith("/fotos/")) throw new SecurityException("Acceso denegado.");
-            if (ruta.equals("/avisos/nuevos") || ruta.equals("/notas/nuevas")) {
-                responder(intercambio, 401, "application/json; charset=UTF-8", "{\"sesion\":\"vencida\"}");
-                return;
-            }
-            boolean vencida = sesion == null && id != null;
-            if (vencida) ponerCookie(intercambio, "");
-            redirigir(intercambio, vencida ? "/login?inactividad=1" : "/login");
+            sinSesion(intercambio, sesion, id, ruta);
             return;
         }
         if (metodo.equals("GET") && solicitudesAcceso.atender(intercambio, sesion, Map.of())) return;

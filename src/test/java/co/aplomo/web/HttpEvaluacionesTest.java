@@ -186,6 +186,9 @@ class HttpEvaluacionesTest extends co.aplomo.soporte.HttpPrueba {
                 Sql.<Integer>uno(con, "SELECT COUNT(*) FROM evaluacion WHERE id_visita=?", fila -> fila.getInt(1),
                         visita));
         assertEquals(200, get("/static/js/evaluacion.js").statusCode());
-        assertEquals(404, get("/static/../../config/db.properties").statusCode());
+        // Con Spring Boot, Tomcat corta la ruta con ".." antes de llegar a la app (400); antes el Router daba 404.
+        var escape = get("/static/../../config/db.properties");
+        assertTrue(escape.statusCode() == 400 || escape.statusCode() == 404, "estado " + escape.statusCode());
+        assertFalse(escape.body().contains("db.clave"));
     }
 }

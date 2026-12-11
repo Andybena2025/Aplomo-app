@@ -27,9 +27,13 @@ class EndpointsDocumentoTest {
     @Test
     void incluyeTodosLosContextosYSeccionesDeConsulta() throws Exception {
         String doc = documento();
-        // Migración a Spring Boot, paso 2: el registro HTTP vive en AlineoSpring (servlet PuenteRouter).
-        var contextos = Pattern.compile("new PuenteRouter\\(\\)\\s*,\\s*\"([^\"]+)\"")
-                .matcher(leer("src/main/java/co/aplomo/spring/AlineoSpring.java"));
+        // Migración a Spring Boot: el registro HTTP vive en los @Controller del paquete co.aplomo.spring.
+        var codigo = new StringBuilder();
+        for (String clase : java.util.List.of("AccesoControlador", "RestoControlador"))
+            codigo.append(leer("src/main/java/co/aplomo/spring/" + clase + ".java"));
+        String mapeos = codigo.toString().lines().filter(linea -> linea.contains("@RequestMapping"))
+                .collect(java.util.stream.Collectors.joining("\n"));
+        var contextos = Pattern.compile("\"(/[^\"]*)\"").matcher(mapeos);
         int cuantos = 0;
         while (contextos.find()) {
             cuantos++;
